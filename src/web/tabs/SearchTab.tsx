@@ -11,9 +11,12 @@ import { TxRow } from "@/web/components/TxRow";
 import { useDateSelection, useIsPhone } from "@/web/hooks";
 import { CatIcon, IcoTag, IcoDoc, IcoCash, IcoSearch, IcoX, IcoFlash, IcoCalendar, IcoSort, IcoChevDown, IcoCheck, IcoList, IcoGrid } from "@/web/icons";
 import type { IP } from "@/web/icons";
+import type { TKey } from "@/web/i18n";
+import { useT } from "@/web/useT";
 
 /* Square card used by the Search grid view */
 function TxCard({ tx, currency, onClick }: { tx: Tx; currency: string; onClick: () => void }) {
+  const { t } = useT();
   const [hov, setHov] = useState(false);
   const isExp = tx.type === "expense";
   const tone = isExp ? RED : GREEN;
@@ -43,7 +46,7 @@ function TxCard({ tx, currency, onClick }: { tx: Tx; currency: string; onClick: 
         <span style={{ fontSize: 14, color: SUB, fontWeight: 600, whiteSpace: "nowrap" }}>{fmtDate(tx.created_at)}</span>
       </div>
       <div style={{ width: "100%", minWidth: 0 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, ...clip }}>{tx.sub_category || tx.parent_category || "Uncategorized"}</div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, ...clip }}>{tx.sub_category || tx.parent_category || t("uncategorized")}</div>
         <div style={{ fontSize: 14, color: SUB, marginTop: 2, ...clip }}>{tx.sub_category ? tx.parent_category : fmtTime(tx.created_at)}</div>
         {tx.notes && <div style={{ fontSize: 14, color: SUB, marginTop: 6, ...clip }}>{tx.notes}</div>}
       </div>
@@ -58,24 +61,25 @@ function TxCard({ tx, currency, onClick }: { tx: Tx; currency: string; onClick: 
 type SearchField = "sub_category" | "notes" | "amount";
 const LIST_EASE = [0.2, 0.8, 0.2, 1] as const;
 type SortKey = "newest" | "oldest" | "amount_desc" | "amount_asc";
-const SORT_OPTIONS: { id: SortKey; label: string }[] = [
-  { id: "newest", label: "Newest first" },
-  { id: "oldest", label: "Oldest first" },
-  { id: "amount_desc", label: "Amount: high to low" },
-  { id: "amount_asc", label: "Amount: low to high" },
+const SORT_OPTIONS: { id: SortKey; label: TKey }[] = [
+  { id: "newest", label: "sortNewest" },
+  { id: "oldest", label: "sortOldest" },
+  { id: "amount_desc", label: "sortAmountDesc" },
+  { id: "amount_asc", label: "sortAmountAsc" },
 ];
 /* Words used to tell people what each search chip looks through */
-const FIELD_HINTS: Record<SearchField, string[]> = {
-  sub_category: ["category", "subcategory"],
-  notes: ["note"],
-  amount: ["amount"],
+const FIELD_HINTS: Record<SearchField, TKey[]> = {
+  sub_category: ["hintCategory", "hintSubcategory"],
+  notes: ["hintNote"],
+  amount: ["hintAmount"],
 };
-const joinOr = (w: string[]) => (w.length <= 1 ? w.join("") : `${w.slice(0, -1).join(", ")} or ${w[w.length - 1]}`);
+const joinOr = (w: string[], or: string) => (w.length <= 1 ? w.join("") : `${w.slice(0, -1).join(", ")} ${or} ${w[w.length - 1]}`);
 export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; currency: string; onTxClick: (tx: Tx) => void; showDots: boolean }) {
+  const { t } = useT();
   const SEARCH_CHIPS: { id: SearchField; label: string; Icon: React.FC<IP> }[] = [
-    { id: "sub_category", label: "Category", Icon: IcoTag },
-    { id: "notes", label: "Notes", Icon: IcoDoc },
-    { id: "amount", label: "Amount", Icon: IcoCash },
+    { id: "sub_category", label: t("chipCategory"), Icon: IcoTag },
+    { id: "notes", label: t("notes"), Icon: IcoDoc },
+    { id: "amount", label: t("amount"), Icon: IcoCash },
   ];
   const [query, setQuery] = useState("");
   /* empty set = "All" (search every field); otherwise restrict to picked fields */
@@ -163,9 +167,11 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
     transition: reduceMotion ? { duration: 0 } : { scale: tween, layout: tween, opacity: fade },
   };
 
-  const hintWords = SEARCH_CHIPS.filter((c) => allActive || fields.has(c.id)).flatMap((c) => FIELD_HINTS[c.id]);
-  const placeholder = `Search by ${joinOr(hintWords)}…`;
-  const sortLabel = SORT_OPTIONS.find((o) => o.id === sort)?.label ?? "";
+  const hintWords = SEARCH_CHIPS.filter((c) => allActive || fields.has(c.id)).flatMap((c) => FIELD_HINTS[c.id].map((k) => t(k)));
+  const placeholder = t("searchBy", { words: joinOr(hintWords, t("wordOr")) });
+  const sortKey = SORT_OPTIONS.find((o) => o.id === sort)?.label;
+  const sortLabel = sortKey ? t(sortKey) : "";
+  const onOrFor = (sel: NonNullable<typeof dateFilter>) => t(isRange(sel) ? "forDate" : "onDate", { date: fmtDateSel(sel) });
 
   return (
     <div>
@@ -180,7 +186,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
           style={{ ...inputStyle, paddingLeft: 44 }}
         />
         {query && (
-          <button onClick={() => setQuery("")} aria-label="Clear search" style={{ ...btnReset, position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)" }}>
+          <button onClick={() => setQuery("")} aria-label={t("clearSearch")} style={{ ...btnReset, position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)" }}>
             <IcoX size={16} color={SUB} />
           </button>
         )}
@@ -193,7 +199,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
           background: allActive ? aTint(10) : CARD,
           border: `1px solid ${allActive ? ACCENT : BORDER}`,
           color: allActive ? ACCENT_TEXT : SUB, cursor: "pointer",
-        }}><IcoFlash size={13} /> All</button>
+        }}><IcoFlash size={13} /> {t("chipAll")}</button>
         {SEARCH_CHIPS.map((c) => {
           const on = fields.has(c.id);
           return (
@@ -221,10 +227,10 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
                   padding: dateFilter ? "7px 4px 7px 15px" : "7px 15px", borderRadius: 100,
                   background: "transparent", border: "none", color: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer",
                 }}>
-                  <IcoCalendar size={13} /> {dateFilter ? fmtDateSel(dateFilter) : "Date"}
+                  <IcoCalendar size={13} /> {dateFilter ? fmtDateSel(dateFilter) : t("chipDate")}
                 </button>
                 {dateFilter && (
-                  <button onClick={dates.clear} aria-label="Clear date filter" title="Clear date" style={{
+                  <button onClick={dates.clear} aria-label={t("clearDateFilter")} title={t("clearDate")} style={{
                     display: "flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, marginRight: 6,
                     borderRadius: "50%", background: "transparent", border: "none", color: "inherit", cursor: "pointer",
                   }}>
@@ -237,7 +243,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
           {calOpen && <div onClick={closeCal} style={{ position: "fixed", inset: 0, zIndex: 20 }} />}
           <AnimatePresence>
             {calOpen && (
-              <motion.div role="dialog" aria-label="Filter by date"
+              <motion.div role="dialog" aria-label={t("filterByDate")}
                 initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                 transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
                 style={{
@@ -258,7 +264,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
         </div>
 
         <div className="montra-search-tools" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span className="montra-count" style={{ color: SUB, fontSize: 15 }}>{results.length} result{results.length !== 1 ? "s" : ""}</span>
+          <span className="montra-count" style={{ color: SUB, fontSize: 15 }}>{results.length} {t(results.length === 1 ? "resultOne" : "resultMany")}</span>
 
           {/* Sort */}
           <div className="montra-sortwrap" style={{ position: "relative" }}>
@@ -274,7 +280,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
             {sortOpen && <div onClick={() => setSortOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 20 }} />}
             <AnimatePresence>
               {sortOpen && (
-                <motion.div role="listbox" aria-label="Sort results"
+                <motion.div role="listbox" aria-label={t("sortResults")}
                   initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                   transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
                   style={{
@@ -292,7 +298,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
                           padding: "11px 12px", borderRadius: 10, border: "none", textAlign: "left", cursor: "pointer",
                           background: on ? aTint(12) : undefined, color: on ? ACCENT_TEXT : TEXT, fontSize: 15, fontWeight: on ? 700 : 500,
                         }}>
-                        {o.label}
+                        {t(o.label)}
                         {on && <IcoCheck size={15} />}
                       </button>
                     );
@@ -303,9 +309,10 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
           </div>
 
           {/* List / grid */}
-          <div role="group" aria-label="Layout" className="montra-viewtoggle" style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: CARD, border: `1px solid ${BORDER}` }}>
-            {([["list", "List view", IcoList], ["grid", "Grid view", IcoGrid]] as const).map(([id, label, Icon]) => {
+          <div role="group" aria-label={t("layout")} className="montra-viewtoggle" style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: CARD, border: `1px solid ${BORDER}` }}>
+            {([["list", "listView", IcoList], ["grid", "gridView", IcoGrid]] as const).map(([id, labelKey, Icon]) => {
               const on = view === id;
+              const label = t(labelKey);
               return (
                 <button key={id} onClick={() => setView(id)} aria-pressed={on} aria-label={label} title={label} style={{
                   width: 38, height: 30, borderRadius: 9, border: "none", cursor: "pointer",
@@ -329,13 +336,13 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
             }}>
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 10, opacity: 0.35 }}><IcoSearch size={44} color={SUB} /></div>
-              <div style={{ fontWeight: 600, color: TEXT, marginBottom: 6 }}>{query || dateFilter ? "No results" : "Try searching"}</div>
+              <div style={{ fontWeight: 600, color: TEXT, marginBottom: 6 }}>{query || dateFilter ? t("noResults") : t("trySearching")}</div>
               <div style={{ fontSize: 16 }}>
                 {query
-                  ? `Nothing matched "${query}"${dateFilter ? ` ${isRange(dateFilter) ? "for" : "on"} ${fmtDateSel(dateFilter)}` : ""}`
+                  ? t("nothingMatched", { query }) + (dateFilter ? onOrFor(dateFilter) : "")
                   : dateFilter
-                  ? `No transactions ${isRange(dateFilter) ? "for" : "on"} ${fmtDateSel(dateFilter)}.`
-                  : `Search by ${joinOr(SEARCH_CHIPS.flatMap((c) => FIELD_HINTS[c.id]))}.`}
+                  ? t(isRange(dateFilter) ? "noTxForDate" : "noTxOnDate", { date: fmtDateSel(dateFilter) })
+                  : t("searchByEnd", { words: joinOr(SEARCH_CHIPS.flatMap((c) => FIELD_HINTS[c.id].map((k) => t(k))), t("wordOr")) })}
               </div>
             </div>
           </motion.div>
