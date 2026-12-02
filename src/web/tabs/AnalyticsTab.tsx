@@ -7,6 +7,7 @@ import { SUB, BORDER, TEXT, CARD, ACCENT, ACCENT_TEXT, CARD2, aTint, GREEN, RED,
 import type { Tx, TxType } from "@/web/types";
 import { IcoChevLeft, IcoChevRight, CatIcon } from "@/web/icons";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* ─── DonutChart ─────────────────────────────────────────────────────────── */
 interface Segment { value: number; color: string; name: string; icon: string }
@@ -194,6 +195,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
 
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useDialog(pickerRef, () => setPickerOpen(false), pickerOpen);
   const [pickYear, setPickYear] = useState(today.getFullYear());
   const [pickMonth, setPickMonth] = useState(today.getMonth());
   const isCurrentYear = (y: number) => y >= today.getFullYear();
@@ -291,7 +294,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         <button onClick={prevPeriod} aria-label={t("prevPeriod")} className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle }}>
           <IcoChevLeft size={15} color={TEXT} />
         </button>
-        <button className="montra-period" onClick={togglePicker} aria-expanded={pickerOpen} style={{
+        <button className="montra-period" onClick={togglePicker} aria-haspopup="dialog" aria-expanded={pickerOpen} style={{
           background: aTint(12), border: `1px solid ${aTint(35)}`,
           borderRadius: 100, padding: "8px 0", width: 320, minWidth: 0, textAlign: "center",
           whiteSpace: "nowrap", color: ACCENT_TEXT, fontWeight: 700, fontSize: 17, letterSpacing: 0.2, cursor: "pointer",
@@ -305,7 +308,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         </button>
 
         {pickerOpen && <div onClick={() => setPickerOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 20 }} />}
-        <div className="montra-tab" style={{
+        <div ref={pickerRef} className="montra-tab" role="dialog" aria-modal="true" aria-label={t("choosePeriod")} tabIndex={-1} aria-hidden={!pickerOpen} style={{
+          outline: "none",
           position: "absolute", top: "calc(100% + 10px)", left: 0, right: 0, marginLeft: "auto", marginRight: "auto", width: "min(340px, 100%)", zIndex: 21,
           background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16,
           boxShadow: "0 18px 40px rgba(0,0,0,0.35)",

@@ -1,7 +1,9 @@
 import { overlay, modalBox, outlineBtn, primaryBtn } from "@/web/styles";
 import { RED, SUB, TEXT, RED_TEXT } from "@/web/theme";
 import { IcoX } from "@/web/icons";
+import { useRef } from "react";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* ─── LoadErrorModal ─────────────────────────────────────────────────────── */
 /* Shown when the signed-in transactions could not be fetched.
@@ -10,9 +12,11 @@ export function LoadErrorModal({ detail, onRetry, onClose }: {
   detail: string | null; onRetry: () => void; onClose: () => void;
 }) {
   const { t } = useT();
+  const panel = useRef<HTMLDivElement>(null);
+  useDialog(panel, onClose);
   return (
     <div style={overlay}>
-      <div className="montra-pop" role="dialog" aria-modal="true" aria-labelledby="load-error-title" style={{ ...modalBox, width: 440, padding: 28 }}>
+      <div ref={panel} className="montra-pop" role="dialog" aria-modal="true" aria-labelledby="load-error-title" tabIndex={-1} style={{ ...modalBox, width: 440, padding: 28, outline: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
           <div style={{ width: 44, height: 44, borderRadius: 12, background: "#FF6B6B1e", border: `1px solid ${RED}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <IcoX size={20} color={RED_TEXT} />
