@@ -450,8 +450,10 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
                 const pct = total > 0 ? (seg.value / total) * 100 : 0;
                 const isActive = selectedSeg?.name === seg.name;
                 return (
-                  <div key={i} onClick={() => setSelectedSeg(isActive ? null : seg)} style={{
-                    display: "flex", alignItems: "center", gap: 12, cursor: "pointer",
+                  /* A real toggle button: Tab reaches it, Enter/Space selects the category */
+                  <button key={i} type="button" aria-pressed={isActive} onClick={() => setSelectedSeg(isActive ? null : seg)} style={{
+                    display: "flex", alignItems: "center", gap: 12, cursor: "pointer", width: "100%", padding: 0, margin: 0,
+                    background: "none", border: "none", textAlign: "left", font: "inherit", color: "inherit", borderRadius: 10,
                     opacity: selectedSeg && !isActive ? 0.45 : 1, transition: "opacity 0.2s",
                   }}>
                     <div style={{ width: 38, height: 38, borderRadius: 10, background: `${seg.color}20`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -467,7 +469,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
                       </div>
                     </div>
                     <span style={{ fontSize: 15, color: SUB, flexShrink: 0, width: 40, textAlign: "right" }}>{pct.toFixed(1)}%</span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
