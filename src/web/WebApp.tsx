@@ -129,6 +129,7 @@ export default function WebApp() {
         @media (max-width: 560px) {
           .montra-main { padding: 24px 16px 40px !important; }
           .montra-cats { grid-template-columns: repeat(2, 1fr) !important; }
+          .montra-edit-cats { grid-template-columns: repeat(3, 1fr) !important; }
           .montra-period { font-size: 15px !important; }
           .montra-segname { white-space: normal !important; overflow: visible !important; }
         }
