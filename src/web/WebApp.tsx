@@ -140,6 +140,19 @@ export default function WebApp() {
         @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
         .montra-opt { background: transparent; } .montra-opt:hover { background: var(--card2); }
         /* Map pin (Leaflet marker in LocationMap) */
+        /* "Pick on Map": a large dialog on desktop, full screen on phones */
+        .montra-picker { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); }
+        .montra-picker-panel { width: min(760px, 92vw); height: min(88vh, 780px); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
+        @media (max-width: 860px) {
+          .montra-picker-panel { width: 100%; height: 100%; height: 100dvh; border-radius: 0; border: none !important; }
+          .montra-picker-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+        }
+        /* The focus ring goes around the whole rounded search field, not just the text input */
+        .montra-picker-search input:focus { outline: none; }
+        .montra-picker-search:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+        /* Big invisible touch area around the draggable pin */
+        .montra-pin-hit { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: grab; }
+        .leaflet-dragging .montra-pin-hit { cursor: grabbing; }
         .montra-pin { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.45); }
         .montra-pop { animation: popIn 0.22s cubic-bezier(.2,.8,.2,1) both; max-height: 92vh; overflow-y: auto; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
