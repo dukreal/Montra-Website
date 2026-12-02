@@ -8,6 +8,7 @@ import type { Tx } from "@/web/types";
 import { CatIcon, IcoX } from "@/web/icons";
 import { fmtCoords, mapsLink, txPoint, usePlaceName } from "@/web/location";
 import { MapPreview } from "@/web/components/MapPreview";
+import { PhotoGallery } from "@/web/components/PhotoGallery";
 import { useT } from "@/web/useT";
 
 /* ─── TxDetailModal ──────────────────────────────────────────────────────── */
@@ -75,6 +76,11 @@ export function TxDetailModal({ tx, currency, onClose, onDelete, onEdit }: {
           <div style={{ margin: "18px 24px 0", background: SURFACE, borderRadius: 12, padding: "14px 16px", borderLeft: `3px solid ${tone}` }}>
             <div style={{ fontSize: 14, color: SUB, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 6 }}>{t("noteLabel")}</div>
             <div style={{ fontSize: 16, color: TEXT, lineHeight: 1.5, wordBreak: "break-word" }}>{tx.notes}</div>
+          </div>
+        )}
+        {tx.image_urls && tx.image_urls.length > 0 && (
+          <div style={{ margin: "18px 24px 0" }}>
+            <PhotoGallery photos={tx.image_urls} />
           </div>
         )}
         {point && (

@@ -57,7 +57,7 @@ export function LocationField({ value, onChange, label }: { value: GeoPoint | nu
   const seg = (id: Source, icon: React.ReactNode, text: string, onClick: () => void, ref?: React.Ref<HTMLButtonElement>) => {
     const active = value !== null && source === id;
     return (
-      <button ref={ref} type="button" aria-pressed={active} onClick={onClick} disabled={busy !== null} style={{
+      <button ref={ref} type="button" className="montra-loc-seg" aria-pressed={active} onClick={onClick} disabled={busy !== null} style={{
         flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 50, padding: "0 10px",
         background: active ? aTint(14) : "transparent", border: "none", cursor: busy ? "wait" : "pointer",
         color: active ? ACCENT_TEXT : TEXT, fontSize: 16, fontWeight: 700,
@@ -71,7 +71,8 @@ export function LocationField({ value, onChange, label }: { value: GeoPoint | nu
     <div>
       <label style={fieldLabel}>{t(label)}</label>
       <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, overflow: "hidden" }}>
-        <div role="group" aria-label={t(label)} style={{ display: "flex" }}>
+        {/* When narrow (e.g. the Edit dialog on a phone) the icons go above the labels: see .montra-loc-segs */}
+        <div role="group" aria-label={t(label)} className="montra-loc-segs" style={{ display: "flex" }}>
           {seg("current", <IoNavigate size={18} color={source === "current" && value ? ACCENT_TEXT : SUB} />, t("locCurrent"), pickCurrent)}
           <span style={{ width: 1, background: BORDER }} />
           {seg("map", <IoMap size={18} color={source === "map" && value ? ACCENT_TEXT : SUB} />, t("locPickOnMap"), openPicker, pickBtn)}
