@@ -170,6 +170,10 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
     setEditTx(null);
     if (user) {
       const { error } = await supabase.from("transactions").update({
+        type: updated.type,
+        parent_category: updated.parent_category,
+        sub_category: updated.sub_category,
+        created_at: updated.created_at,
         amount: updated.amount,
         notes: updated.notes,
         is_edited: true,
@@ -378,7 +382,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         )}
         {editTx && (
           <EditModal
-            tx={editTx} currency={settings.currency}
+            tx={editTx} currency={settings.currency} customDate={settings.customDate}
             onClose={() => setEditTx(null)}
             onSave={updateTx}
           />

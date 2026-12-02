@@ -264,6 +264,10 @@ const english = {
   // Loading and the load-error bar
   loadingTx: "Loading your transactions…",
   loadErrorBar: "Your transactions couldn't be loaded, so the lists below may be empty.",
+
+  // Edit dialog: type and date
+  txType: "Transaction type",
+  dateLocked: "Turn on Custom Date in Settings to change the date."
 };
 
 export type TKey = keyof typeof english;
@@ -528,6 +532,10 @@ const filipino: Record<TKey, string> = {
   // Loading and the load-error bar
   loadingTx: "Nilo-load ang iyong mga transaksyon…",
   loadErrorBar: "Hindi ma-load ang iyong mga transaksyon, kaya maaaring walang laman ang mga listahan sa ibaba.",
+
+  // Edit dialog: type and date
+  txType: "Uri ng transaksyon",
+  dateLocked: "I-on ang Custom na Petsa sa Mga Setting para mapalitan ang petsa."
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };
