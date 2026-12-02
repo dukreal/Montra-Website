@@ -9,10 +9,12 @@ import { MiniCalendar } from "@/web/components/MiniCalendar";
 import { PhoneHomeBar } from "@/web/components/PhoneHomeBar";
 import { TxRow } from "@/web/components/TxRow";
 import { useIsPhone } from "@/web/hooks";
+import { useT } from "@/web/useT";
 import type { HomeCalendar } from "@/web/hooks";
 
 export function HomeTab({ txs, currency, onTxClick, cal, onOpenSettings, showDots }: { txs: Tx[]; currency: string; onTxClick: (tx: Tx) => void; cal: HomeCalendar; onOpenSettings: () => void; showDots: boolean }) {
   const { year, setYear, month, setMonth, dates } = cal;
+  const { t, tx } = useT();
 
   const { mIncome, mExpense } = useMemo(() => {
     let inc = 0, exp = 0;
@@ -85,13 +87,13 @@ export function HomeTab({ txs, currency, onTxClick, cal, onOpenSettings, showDot
           <div style={{ fontSize: 34, fontWeight: 800, color: balance >= 0 ? GREEN_TEXT : RED_TEXT, marginBottom: 4 }}>
             {balance < 0 ? "-" : ""}{fmtAmt(Math.abs(balance), currency)}
           </div>
-          <div style={{ fontSize: 15, color: SUB, marginBottom: 16 }}>Net balance</div>
+          <div style={{ fontSize: 15, color: SUB, marginBottom: 16 }}>{t("netBalance")}</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10 }}>
             {[
-              { label: "Income", value: mIncome, color: GREEN_TEXT, bg: "#2ECC7110" },
-              { label: "Expenses", value: mExpense, color: RED_TEXT, bg: "#FF6B6B10" },
-            ].map(({ label, value, color, bg }) => (
-              <div key={label} style={{ background: bg, borderRadius: 10, padding: "10px 12px" }}>
+              { key: "income", label: t("income"), value: mIncome, color: GREEN_TEXT, bg: "#2ECC7110" },
+              { key: "expenses", label: t("expenses"), value: mExpense, color: RED_TEXT, bg: "#FF6B6B10" },
+            ].map(({ key, label, value, color, bg }) => (
+              <div key={key} style={{ background: bg, borderRadius: 10, padding: "10px 12px" }}>
                 <div style={{ fontSize: 14, color: SUB, marginBottom: 4 }}>{label}</div>
                 <div style={{ fontSize: 16, fontWeight: 700, color }}>{fmtAmt(value, currency)}</div>
               </div>
@@ -113,23 +115,23 @@ export function HomeTab({ txs, currency, onTxClick, cal, onOpenSettings, showDot
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 16 }}>
           <h2 style={{ margin: 0, color: TEXT, fontSize: 18, fontWeight: 700 }}>
-            {listSel ? fmtDateSel(listSel) : `All of ${MONTHS[month]}`}
+            {listSel ? fmtDateSel(listSel) : t("allOfMonth", { month: MONTHS[month] })}
           </h2>
           {dates.sel && (
             <button className="montra-desk-only" onClick={dates.clear} style={{ ...btnReset, fontSize: 15, color: SUB }}>
-              Show all ×
+              {t("showAll")}
             </button>
           )}
-          <span style={{ marginLeft: "auto", fontSize: 15, color: SUB }}>{filtered.length} transaction{filtered.length !== 1 ? "s" : ""}</span>
+          <span style={{ marginLeft: "auto", fontSize: 15, color: SUB }}>{filtered.length} {tx(filtered.length)}</span>
         </div>
 
         {filtered.length === 0 ? (
           <div className="montra-tab montra-empty" style={{ flex: "none", height: 440, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: SUB, gap: 10 }}>
             <IoArrowDownCircle size={44} color={BORDER} />
-            <span style={{ fontWeight: 600, color: TEXT }}>No transactions</span>
+            <span style={{ fontWeight: 600, color: TEXT }}>{t("noTransactions")}</span>
             <span style={{ fontSize: 16 }}>
-              <span className="montra-desk-only">Use the Add tab to record one.</span>
-              <span className="montra-phone-only">Tap + to record one.</span>
+              <span className="montra-desk-only">{t("emptyHintDesk")}</span>
+              <span className="montra-phone-only">{t("emptyHintPhone")}</span>
             </span>
           </div>
         ) : (

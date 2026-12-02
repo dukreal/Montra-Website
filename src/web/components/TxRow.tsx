@@ -5,9 +5,11 @@ import { getCat, fmtAmt } from "@/web/helpers";
 import { CARD2, CARD, BORDER, TEXT, SUB, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx } from "@/web/types";
 import { CatIcon } from "@/web/icons";
+import { useT } from "@/web/useT";
 
 /* ─── TxRow ──────────────────────────────────────────────────────────────── */
 export function TxRow({ tx, currency, onClick, showDate = false }: { tx: Tx; currency: string; onClick: () => void; showDate?: boolean }) {
+  const { t } = useT();
   const [hov, setHov] = useState(false);
   const isExp = tx.type === "expense";
   const cat = getCat(tx.type, tx.parent_category);
@@ -34,7 +36,7 @@ export function TxRow({ tx, currency, onClick, showDate = false }: { tx: Tx; cur
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {tx.sub_category || tx.parent_category || "Uncategorized"}
+          {tx.sub_category || tx.parent_category || t("uncategorized")}
         </div>
         <div style={{ fontSize: 15, color: SUB, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {showDate ? `${fmtDate(tx.created_at)} · ` : ""}{fmtTime(tx.created_at)}{tx.notes ? ` · ${tx.notes}` : ""}

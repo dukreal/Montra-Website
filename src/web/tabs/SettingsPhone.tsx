@@ -6,6 +6,10 @@ import type { Settings, ThemeMode, TextSize } from "@/web/types";
 import { IcoPalette, IcoText, IcoSun, IcoMoon, IcoCheck, IcoChevLeft, IcoDoc, IcoUser, IcoCalendar } from "@/web/icons";
 import { Switch, DotGlyph } from "@/web/components/Switch";
 import { ADVANCED_OPTIONS } from "@/web/advanced";
+import { useT } from "@/web/useT";
+import { accentNameKey } from "@/web/i18n";
+import type { TKey } from "@/web/i18n";
+import { APP_VERSION } from "@/web/version";
 
 /* ─── SettingsPhone ──────────────────────────────────────────────────────── */
 /* Phone layout of Settings: one scrolling page of grouped cards, like the mobile app.
@@ -19,21 +23,21 @@ const HUES = {
 } as const;
 type Hue = keyof typeof HUES;
 
-const SIZES: { size: TextSize; label: string; name: string }[] = [
-  { size: "small", label: "S", name: "Small" },
-  { size: "medium", label: "M", name: "Medium" },
-  { size: "large", label: "L", name: "Large" },
+const SIZES: { size: TextSize; label: string; nameKey: TKey }[] = [
+  { size: "small", label: "S", nameKey: "sizeSmall" },
+  { size: "medium", label: "M", nameKey: "sizeMedium" },
+  { size: "large", label: "L", nameKey: "sizeLarge" },
 ];
 
 const LANGUAGES = [
-  { key: "english", label: "English", flag: "🇺🇸", enabled: true },
-  { key: "filipino", label: "Filipino", flag: "🇵🇭", enabled: false },
+  { key: "english", labelKey: "english", flag: "🇺🇸", enabled: true },
+  { key: "filipino", labelKey: "filipino", flag: "🇵🇭", enabled: true },
 ] as const;
 
-const CURRENCIES = [
-  { code: "₱", name: "Philippine Peso (PHP)", enabled: true },
-  { code: "$", name: "US Dollar (USD)", enabled: false },
-  { code: "€", name: "Euro (EUR)", enabled: false },
+const CURRENCIES: { code: string; nameKey: TKey; enabled: boolean }[] = [
+  { code: "₱", nameKey: "curPHP", enabled: true },
+  { code: "$", nameKey: "curUSD", enabled: false },
+  { code: "€", nameKey: "curEUR", enabled: false },
 ];
 
 const rowBase: React.CSSProperties = {
@@ -107,45 +111,48 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
   settings: Settings; onSave: (s: Settings) => void; onClear: () => void | Promise<void>; txCount: number;
   user: User | null; onRefresh?: () => void; onBack: () => void;
 }) {
+  const { t, tx } = useT();
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const theme = settings.theme;
-  const sizeName = SIZES.find((s) => s.size === settings.textSize)?.name;
-  const accentName = ACCENT_THEMES.find((a) => a.key.toLowerCase() === settings.accent.toLowerCase())?.name;
-  const plural = txCount !== 1 ? "s" : "";
+  const sizeKey = SIZES.find((s) => s.size === settings.textSize)?.nameKey;
+  const sizeName = sizeKey ? t(sizeKey) : undefined;
+  const accentKey = accentNameKey(settings.accent);
+  const accentName = accentKey ? t(accentKey) : ACCENT_THEMES.find((a) => a.key.toLowerCase() === settings.accent.toLowerCase())?.name;
+  const accentLabel = (hex: string) => { const k = accentNameKey(hex); return k ? t(k) : hex; };
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
       {/* Header: back chevron + centred title */}
       <div style={{ position: "relative", marginBottom: 12 }}>
-        <button type="button" onClick={onBack} aria-label="Back" style={{
+        <button type="button" onClick={onBack} aria-label={t("back")} style={{
           position: "absolute", left: -8, top: 0, width: 44, height: 44, padding: 0, background: "none", border: "none",
           cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
         }}>
           <IcoChevLeft size={24} color={TEXT} />
         </button>
-        <h2 className="montra-phone-title">Settings</h2>
+        <h2 className="montra-phone-title">{t("settings")}</h2>
       </div>
 
       {/* APPEARANCE */}
-      <Section label="Appearance">
+      <Section label={t("appearance")}>
         <div style={{ ...rowBase, flexWrap: "wrap" }}>
           <Tile tone="purple" theme={theme}>{(c) => (theme === "dark" ? <IcoMoon size={22} color={c} /> : <IcoSun size={22} color={c} />)}</Tile>
-          <RowText fit title="Theme Mode" sub={theme === "dark" ? "Dark" : "Light"} />
-          <Segmented label="Theme mode" items={[
-            { key: "light", name: "Light", on: theme === "light", onPick: () => onSave({ ...settings, theme: "light" }), content: <IcoSun size={20} /> },
-            { key: "dark", name: "Dark", on: theme === "dark", onPick: () => onSave({ ...settings, theme: "dark" }), content: <IcoMoon size={20} /> },
+          <RowText fit title={t("themeMode")} sub={theme === "dark" ? t("dark") : t("light")} />
+          <Segmented label={t("groupThemeMode")} items={[
+            { key: "light", name: t("light"), on: theme === "light", onPick: () => onSave({ ...settings, theme: "light" }), content: <IcoSun size={20} /> },
+            { key: "dark", name: t("dark"), on: theme === "dark", onPick: () => onSave({ ...settings, theme: "dark" }), content: <IcoMoon size={20} /> },
           ]} />
         </div>
 
         <div style={{ ...rowBase, ...sep, flexWrap: "wrap" }}>
           <Tile tone="accent" theme={theme}>{(c) => <IcoPalette size={22} color={c} />}</Tile>
-          <RowText fit title="Color Theme" sub={accentName} />
-          <div role="group" aria-label="Color theme" style={{ display: "flex", flex: "1 1 auto", justifyContent: "flex-end", marginRight: -5 }}>
+          <RowText fit title={t("colorTheme")} sub={accentName} />
+          <div role="group" aria-label={t("groupColorTheme")} style={{ display: "flex", flex: "1 1 auto", justifyContent: "flex-end", marginRight: -5 }}>
             {ACCENT_THEMES.map((c) => {
               const on = settings.accent.toLowerCase() === c.key.toLowerCase();
               return (
-                <button key={c.key} type="button" aria-pressed={on} aria-label={c.name} onClick={() => onSave({ ...settings, accent: c.key })} style={{
+                <button key={c.key} type="button" aria-pressed={on} aria-label={accentLabel(c.key)} onClick={() => onSave({ ...settings, accent: c.key })} style={{
                   width: 40, height: 44, padding: 0, background: "none", border: "none", cursor: "pointer",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}>
@@ -163,15 +170,15 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
 
         <div style={{ ...rowBase, ...sep, flexWrap: "wrap" }}>
           <Tile tone="blue" theme={theme}>{(c) => <IcoText size={22} color={c} />}</Tile>
-          <RowText fit title="Text Size" sub={sizeName} />
-          <Segmented label="Text size" items={SIZES.map((s) => ({
-            key: s.size, name: s.name, on: settings.textSize === s.size, onPick: () => onSave({ ...settings, textSize: s.size }), content: s.label,
+          <RowText fit title={t("textSize")} sub={sizeName} />
+          <Segmented label={t("groupTextSize")} items={SIZES.map((s) => ({
+            key: s.size, name: t(s.nameKey), on: settings.textSize === s.size, onPick: () => onSave({ ...settings, textSize: s.size }), content: s.label,
           }))} />
         </div>
       </Section>
 
       {/* ADVANCED */}
-      <Section label="Advanced">
+      <Section label={t("advanced")}>
         {ADVANCED_OPTIONS.map((o, i) => {
           const on = settings[o.key];
           return (
@@ -180,7 +187,7 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
               <Tile tone={o.key === "customDate" ? "blue" : "amber"} theme={theme}>
                 {(c) => (o.key === "customDate" ? <IcoCalendar size={22} color={c} /> : <DotGlyph color={c} />)}
               </Tile>
-              <RowText title={o.title} sub={o.sub} />
+              <RowText title={t(o.titleKey)} sub={t(o.subKey)} />
               <Switch on={on} />
             </button>
           );
@@ -188,14 +195,14 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
       </Section>
 
       {/* LANGUAGE */}
-      <Section label="Language">
+      <Section label={t("language")}>
         {LANGUAGES.map((l, i) => {
           const on = settings.language === l.key;
           return (
             <button key={l.key} type="button" disabled={!l.enabled} aria-pressed={on} onClick={() => onSave({ ...settings, language: l.key })}
               style={{ ...rowBase, ...(i ? sep : null), cursor: l.enabled ? "pointer" : "not-allowed" }}>
               <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: CARD2, fontSize: 24, opacity: l.enabled ? 1 : 0.55 }}>{l.flag}</span>
-              <RowText title={l.label} sub={l.enabled ? undefined : "Coming soon"} />
+              <RowText title={t(l.labelKey)} sub={l.enabled ? undefined : t("comingSoon")} />
               {l.enabled && <CheckDot on={on} />}
             </button>
           );
@@ -203,14 +210,14 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
       </Section>
 
       {/* CURRENCY */}
-      <Section label="Currency">
+      <Section label={t("currency")}>
         {CURRENCIES.map((c, i) => {
           const on = settings.currency === c.code;
           return (
             <button key={c.code} type="button" disabled={!c.enabled} aria-pressed={on} onClick={() => onSave({ ...settings, currency: c.code })}
               style={{ ...rowBase, ...(i ? sep : null), cursor: c.enabled ? "pointer" : "not-allowed" }}>
               <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: on ? aTint(15) : CARD2, color: on ? ACCENT_TEXT : SUB, fontSize: 20, fontWeight: 800, opacity: c.enabled ? 1 : 0.55 }}>{c.code}</span>
-              <RowText title={c.name} sub={c.enabled ? undefined : "Coming soon"} />
+              <RowText title={t(c.nameKey)} sub={c.enabled ? undefined : t("comingSoon")} />
               {c.enabled && <CheckDot on={on} />}
             </button>
           );
@@ -219,7 +226,7 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
 
       {/* ACCOUNT (signed-in users only) */}
       {user && (
-        <Section label="Account">
+        <Section label={t("account")}>
           <div style={{ ...rowBase, flexWrap: "wrap" }}>
             <span style={{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, background: aTint(18), display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               {user.user_metadata?.avatar_url
@@ -227,63 +234,63 @@ export function SettingsPhone({ settings, onSave, onClear, txCount, user, onRefr
                 : <IcoUser size={22} color={ACCENT_TEXT} />}
             </span>
             <span style={{ flex: "1 1 120px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(user.user_metadata?.full_name as string) || "Signed in"}</span>
+              <span style={{ fontSize: 16, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(user.user_metadata?.full_name as string) || t("signedIn")}</span>
               <span style={{ fontSize: 14, color: SUB, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</span>
             </span>
             <button type="button" onClick={onRefresh} style={{
               minHeight: 44, padding: "0 16px", borderRadius: 12, flexShrink: 0, cursor: "pointer", marginLeft: "auto",
               background: aTint(9), border: `1px solid ${aTint(27)}`, color: ACCENT_TEXT, fontSize: 16, fontWeight: 600,
-            }}>Sync now</button>
+            }}>{t("syncNow")}</button>
           </div>
         </Section>
       )}
 
       {/* DATA */}
-      <Section label="Data">
+      <Section label={t("data")}>
         <div style={rowBase}>
           <Tile tone="blue" theme={theme}>{(c) => <IcoDoc size={22} color={c} />}</Tile>
-          <RowText title="Stored transactions" sub={user ? "Synced to your account. A copy is also kept in this browser." : "Saved in this browser only. Nothing is sent to any server."} />
+          <RowText title={t("storedTransactions")} sub={user ? t("dataNoteCloud") : t("dataNotePhone")} />
           <span style={{ fontSize: 24, fontWeight: 800, color: ACCENT_TEXT, flexShrink: 0 }}>{txCount}</span>
         </div>
         <div style={{ ...sep, padding: 16, background: "#FF6B6B0d" }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: RED_TEXT, marginBottom: 6, letterSpacing: "0.08em" }}>DANGER ZONE</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: RED_TEXT, marginBottom: 6, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t("dangerZone")}</div>
           <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.55, color: SUB }}>
             {user
-              ? `This permanently deletes all ${txCount} transaction${plural} from your Montra account. If you also use the Montra mobile app, they will be deleted there too. This cannot be undone.`
-              : `This permanently deletes all ${txCount} transaction${plural} stored in this browser. This cannot be undone.`}
+              ? t("dangerCloud", { count: txCount, tx: tx(txCount) })
+              : t("dangerLocal", { count: txCount, tx: tx(txCount) })}
           </p>
           {!confirmClear ? (
             <button type="button" onClick={() => setConfirmClear(true)} style={{
               width: "100%", minHeight: 48, borderRadius: 12, cursor: "pointer", fontSize: 16, fontWeight: 700,
               border: `1px solid ${RED}55`, background: "#FF6B6B14", color: RED_TEXT,
-            }}>Clear All Data</button>
+            }}>{t("clearAllData")}</button>
           ) : (
             <div style={{ display: "flex", gap: 10 }}>
               <button type="button" disabled={clearing} onClick={() => setConfirmClear(false)} style={{
                 flex: 1, minHeight: 48, borderRadius: 12, cursor: "pointer", fontSize: 16, fontWeight: 600,
                 border: `1px solid ${BORDER}`, background: SURFACE, color: TEXT, opacity: clearing ? 0.5 : 1,
-              }}>Cancel</button>
+              }}>{t("cancel")}</button>
               <button type="button" disabled={clearing}
                 onClick={async () => { setClearing(true); await onClear(); setClearing(false); setConfirmClear(false); }}
                 style={{
                   flex: 1.4, minHeight: 48, borderRadius: 12, cursor: "pointer", fontSize: 16, fontWeight: 700,
                   border: "none", background: RED, color: ON_RED, opacity: clearing ? 0.7 : 1,
-                }}>{clearing ? "Deleting…" : user ? "Yes, delete everything" : "Yes, delete all"}</button>
+                }}>{clearing ? t("deleting") : user ? t("yesDeleteEverything") : t("yesDeleteAll")}</button>
             </div>
           )}
         </div>
       </Section>
 
       {/* ABOUT */}
-      <Section label="About">
+      <Section label={t("about")}>
         <div style={rowBase}>
           <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: CARD2 }}>
             <img src={logoUrl} alt="" style={{ width: 28, height: 28, objectFit: "contain", maxWidth: "none" }} />
           </span>
-          <RowText title="Montra Web" sub="Version 2.2.0 · Built with React + Supabase" />
+          <RowText title={t("montraWeb")} sub={t("aboutVersion", { v: APP_VERSION })} />
         </div>
         <p style={{ ...sep, margin: 0, padding: 16, fontSize: 15, lineHeight: 1.55, color: SUB }}>
-          Track your income and expenses with a clean, fast interface. Guest mode keeps data in your browser; when you sign in, it syncs to your account.
+          {t("aboutBody")}
         </p>
       </Section>
     </div>
