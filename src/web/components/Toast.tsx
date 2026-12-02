@@ -6,7 +6,7 @@ export function Toast({ message, error = false }: { message: string; error?: boo
   const ink = error ? ON_RED : ON_ACCENT;
   return (
     /* aria-hidden: AppShell's always-present announcers read the message out */
-    <div className="montra-toast" aria-hidden="true" style={{
+    <div className="montra-toast montra-tz" aria-hidden="true" style={{
       position: "fixed", bottom: 28, right: 28, zIndex: 2000,
       maxWidth: "min(420px, calc(100vw - 56px))",
       background: error ? RED : ACCENT, color: ink, padding: "12px 20px", borderRadius: 14,

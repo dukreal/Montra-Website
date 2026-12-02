@@ -150,9 +150,9 @@ export default function WebApp() {
         /* Map pin (Leaflet marker in LocationMap) */
         /* "Pick on Map": a large dialog on desktop, full screen on phones */
         .montra-picker { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); }
-        .montra-picker-panel { width: min(760px, 92vw); height: min(88vh, 780px); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
+        .montra-picker-panel { width: min(760px, calc(92vw / var(--tz, 1))); height: min(calc(88vh / var(--tz, 1)), 780px); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
         @media (max-width: 860px) {
-          .montra-picker-panel { width: 100%; height: 100%; height: 100dvh; border-radius: 0; border: none !important; }
+          .montra-picker-panel { width: 100%; height: calc(100dvh / var(--tz, 1)); border-radius: 0; border: none !important; }
           .montra-picker-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
         }
         /* The focus ring goes around the whole rounded search field, not just the text input */
@@ -163,6 +163,14 @@ export default function WebApp() {
         .leaflet-dragging .montra-pin-hit { cursor: grabbing; }
         .montra-pin { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.45); }
         .montra-pop { animation: popIn 0.22s cubic-bezier(.2,.8,.2,1) both; max-height: 92vh; overflow-y: auto; }
+        /* Text Size (--tz, set on .montra-shell) for every part of the app. Sizes tied to the screen
+           (vh, vw) are divided by it, so a zoomed panel never ends up taller or wider than the screen. */
+        .montra-tz { zoom: var(--tz, 1); }
+        /* Edit dialog: category grid in 2 columns when it is narrow (e.g. 360px phone, or Large text) */
+        .montra-edit-cats-wrap { container-type: inline-size; }
+        @container (max-width: 320px) { .montra-edit-cats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+        .montra-pop { zoom: var(--tz, 1); max-height: calc(92vh / var(--tz, 1)); max-width: calc(90vw / var(--tz, 1)) !important; }
+        .montra-tz-box { max-width: calc(90vw / var(--tz, 1)) !important; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .montra-tab { animation: fadeIn 0.28s ease backwards; }
         button { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease; }

@@ -64,7 +64,7 @@ function PhotoViewer({ urls, start, onClose }: { urls: (string | null)[]; start:
     <div className="montra-viewer" onClick={() => onClose(at)}>
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={(e) => e.stopPropagation()}
         style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", outline: "none" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 12px 0" }}>
+        <div className="montra-tz" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 12px 0" }}>
           <span id={titleId} style={{ color: "#fff", fontSize: 16, fontWeight: 600, padding: "0 8px" }}>{t("photoOf", { n: at + 1, total: count })}</span>
           <button type="button" onClick={() => onClose(at)} aria-label={t("close")} style={btn}><IoClose size={24} color="#fff" /></button>
         </div>
