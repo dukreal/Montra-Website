@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import LandingPage from '@/pages/LandingPage'
+import NotFoundPage from '@/pages/NotFoundPage'
 import { useHashRoute } from '@/hooks/useHashRoute'
 import { BG } from '@/constants/theme'
 import { ErrorScreen } from '@/web/ErrorScreen'
@@ -22,6 +23,9 @@ export default function App() {
       </ErrorScreen>
     )
   }
+
+  // Anything else that looks like a route ("#/xyz") is not a page
+  if (route !== '/') return <NotFoundPage path={route} />
 
   return <LandingPage />
 }
