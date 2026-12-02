@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IoArrowDownCircle, IoArrowUpCircle } from "react-icons/io5";
 import { CATS } from "@/web/categories";
 import { MONTHS, todayISO } from "@/web/dates";
@@ -9,11 +9,14 @@ import { CatIcon, IcoPlus, IcoGrid } from "@/web/icons";
 import { DatePickerModal } from "@/web/components/DatePickerModal";
 import { LocationField } from "@/web/components/LocationField";
 import type { GeoPoint } from "@/web/location";
+import { PhotoField } from "@/web/components/PhotoField";
+import { discardPending, type PendingPhoto } from "@/web/photos";
 import type { TKey } from "@/web/i18n";
 import { useT } from "@/web/useT";
 
 /* ─── AddTab ─────────────────────────────────────────────────────────────── */
-export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customDate: boolean }) {
+/* photosEnabled: photos need an account, so guests see the slots disabled */
+export function AddTab({ onAdd, customDate, photosEnabled }: { onAdd: (tx: Tx, photos: Blob[]) => void; customDate: boolean; photosEnabled: boolean }) {
   const { t } = useT();
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -23,6 +26,11 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
   const [date, setDate] = useState(todayISO);
   const [showCal, setShowCal] = useState(false);
   const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  /* Free the photo previews if the user leaves Add without saving */
+  const photosRef = useRef(photos);
+  useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => discardPending(photosRef.current), []);
   /* The error is kept as a translation key, so it follows a language change while it is showing */
   const [error, setError] = useState<TKey | "">("");
 
@@ -33,6 +41,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
   const reset = () => {
     setAmount(""); setParentCat(""); setSubCat(""); setNotes("");
     setDate(todayISO()); setError(""); setLocation(null);
+    discardPending(photos); setPhotos([]);
   };
 
   const handleSubmit = () => {
@@ -53,7 +62,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       created_at: created.toISOString(),
       latitude: location?.lat ?? null,
       longitude: location?.lng ?? null,
-    });
+    }, photos.map((p) => p.blob));
     reset();
   };
 
@@ -212,6 +221,14 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       {/* Location (optional) */}
       <div className="montra-add-loc" style={{ marginBottom: 22 }}>
         <LocationField value={location} onChange={setLocation} label="locationLabel" />
+      </div>
+
+      {/* Photos (signed in only) */}
+      <div className="montra-add-photos" style={{ marginBottom: 22 }}>
+        <PhotoField saved={[]} pending={photos} enabled={photosEnabled}
+          onPick={(ready) => setPhotos((p) => [...p, ...ready])}
+          onRemoveSaved={() => {}}
+          onRemovePending={(id) => setPhotos((p) => { discardPending(p.filter((x) => x.id === id)); return p.filter((x) => x.id !== id); })} />
       </div>
 
       {/* Date */}

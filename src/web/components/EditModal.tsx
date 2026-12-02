@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IoCash, IoArrowDownCircle, IoArrowUpCircle } from "react-icons/io5";
 import { CATS } from "@/web/categories";
 import { MONTHS } from "@/web/dates";
@@ -11,6 +11,11 @@ import { CatIcon, IcoX } from "@/web/icons";
 import { DatePickerModal } from "@/web/components/DatePickerModal";
 import { LocationField } from "@/web/components/LocationField";
 import { txPoint, type GeoPoint } from "@/web/location";
+import { PhotoField } from "@/web/components/PhotoField";
+import { discardPending, type PendingPhoto } from "@/web/photos";
+
+/* What changed in the photos: new ones to upload, saved ones to delete after the save works */
+export type PhotoChange = { add: Blob[]; remove: string[] };
 import { useT } from "@/web/useT";
 
 /* Local calendar date of a timestamp as "YYYY-MM-DD" */
@@ -19,8 +24,8 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 /* ─── EditModal ──────────────────────────────────────────────────────────── */
 /* Edits type, category, subcategory, amount, notes, location and (with Custom Date on) the date.
    Only the original amount and notes are remembered (original_amount / original_notes). */
-export function EditModal({ tx, currency, customDate, onClose, onSave }: {
-  tx: Tx; currency: string; customDate: boolean; onClose: () => void; onSave: (updated: Tx) => void;
+export function EditModal({ tx, currency, customDate, photosEnabled, onClose, onSave }: {
+  tx: Tx; currency: string; customDate: boolean; photosEnabled: boolean; onClose: () => void; onSave: (updated: Tx, photos: PhotoChange) => void;
 }) {
   const { t } = useT();
   const [type, setType] = useState<TxType>(tx.type);
@@ -35,6 +40,12 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
   const [date, setDate] = useState(() => isoDay(created));
   const [showCal, setShowCal] = useState(false);
   const [location, setLocation] = useState<GeoPoint | null>(() => txPoint(tx));
+  const [keptPhotos, setKeptPhotos] = useState<string[]>(() => tx.image_urls ?? []);
+  const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]);
+  /* Free the previews of new photos when the dialog closes */
+  const newRef = useRef(newPhotos);
+  useEffect(() => { newRef.current = newPhotos; }, [newPhotos]);
+  useEffect(() => () => discardPending(newRef.current), []);
   const [error, setError] = useState<TKey | "">("");
 
   const isExp = type === "expense";
@@ -70,11 +81,12 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
       created_at: when.toISOString(),
       latitude: location?.lat ?? null,
       longitude: location?.lng ?? null,
+      image_urls: keptPhotos.length ? keptPhotos : null,
       is_edited: true,
       last_edited_at: new Date().toISOString(),
       original_amount: tx.is_edited ? tx.original_amount : tx.amount,
       original_notes: tx.is_edited ? tx.original_notes : tx.notes,
-    });
+    }, { add: newPhotos.map((p) => p.blob), remove: (tx.image_urls ?? []).filter((p) => !keptPhotos.includes(p)) });
     onClose();
   };
 
@@ -182,6 +194,14 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
             {/* Location */}
             <div style={{ marginBottom: 22 }}>
               <LocationField value={location} onChange={setLocation} label="locationLabelPlain" />
+            </div>
+
+            {/* Photos */}
+            <div style={{ marginBottom: 22 }}>
+              <PhotoField saved={keptPhotos} pending={newPhotos} enabled={photosEnabled}
+                onPick={(ready) => setNewPhotos((p) => [...p, ...ready])}
+                onRemoveSaved={(path) => setKeptPhotos((p) => p.filter((x) => x !== path))}
+                onRemovePending={(id) => setNewPhotos((p) => { discardPending(p.filter((x) => x.id === id)); return p.filter((x) => x.id !== id); })} />
             </div>
 
             {/* Notes */}

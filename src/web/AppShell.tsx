@@ -7,6 +7,8 @@ import { btnReset, outlineBtn } from "@/web/styles";
 import { PALETTES, BG, SURFACE, BORDER, TEXT, SUB, aTint, ACCENT, ACCENT_TEXT, CARD, TEXT_SCALE, accentTextFor, RED_TEXT, ON_ACCENT } from "@/web/theme";
 import type { Tx, Settings, Tab, TxType } from "@/web/types";
 import { EditModal } from "@/web/components/EditModal";
+import { removePhotos, uploadPhotos } from "@/web/photos";
+import type { PhotoChange } from "@/web/components/EditModal";
 import { LoadErrorModal } from "@/web/components/LoadErrorModal";
 import { Toast } from "@/web/components/Toast";
 import { TxDetailModal } from "@/web/components/TxDetailModal";
@@ -113,6 +115,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
           original_notes: r.original_notes as string | null,
           latitude: typeof r.latitude === "number" ? r.latitude : null,
           longitude: typeof r.longitude === "number" ? r.longitude : null,
+          image_urls: Array.isArray(r.image_urls) ? (r.image_urls as unknown[]).filter((u): u is string => typeof u === "string" && u !== "") : null,
         }));
         setTransactions(mapped);
         saveTx(mapped);
@@ -138,12 +141,14 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   }, [userId, fetchFromSupabase]);
 
   /* ── Add ── */
-  const addTx = useCallback(async (tx: Tx) => {
+  const addTx = useCallback(async (tx: Tx, photos: readonly Blob[] = []) => {
     /* Optimistic */
     setTransactions((p) => [tx, ...p]);
     setTab("home");
 
     if (user) {
+      /* Photos first, so the row is saved with their paths. A failed photo does not stop the save. */
+      const { paths, failed } = photos.length ? await uploadPhotos(user.id, tx.id, photos) : { paths: [] as string[], failed: 0 };
       const { error } = await supabase.from("transactions").insert([{
         id: tx.id,
         user_id: user.id,
@@ -155,15 +160,18 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         created_at: tx.created_at,
         latitude: tx.latitude ?? null,
         longitude: tx.longitude ?? null,
+        image_urls: paths.length ? paths : null,
         is_edited: false,
       }]);
       if (error) {
         console.error("[Supabase insert error]", error);
         /* Not saved: take the row back out so the list never shows something that will vanish on reload */
         setTransactions((p) => p.filter((t) => t.id !== tx.id));
+        removePhotos(paths);
         showToast("toastSaveFailed", true);
       } else {
-        showToast("toastSaved");
+        if (paths.length) setTransactions((p) => p.map((t) => (t.id === tx.id ? { ...t, image_urls: paths } : t)));
+        showToast(failed ? "toastPhotosFailed" : "toastSaved", failed > 0);
       }
     } else {
       saveTx([tx, ...loadTx()]);
@@ -185,6 +193,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         if (removed) setTransactions((p) => (p.some((t) => t.id === id) ? p : [...p.slice(0, index), removed, ...p.slice(index)]));
         showToast("toastDeleteFailed", true);
       } else {
+        removePhotos(removed?.image_urls);
         showToast("toastDeleted");
       }
     } else {
@@ -194,12 +203,17 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   }, [user, showToast, transactions]);
 
   /* ── Update ── */
-  const updateTx = useCallback(async (updated: Tx) => {
+  const updateTx = useCallback(async (updated: Tx, photos: PhotoChange = { add: [], remove: [] }) => {
     const previous = transactions.find((t) => t.id === updated.id);
     setTransactions((p) => p.map((t) => (t.id === updated.id ? updated : t)));
     setEditTx(null);
     if (user) {
+      /* New photos first; saved ones the user removed are deleted only after the save works */
+      const { paths, failed } = photos.add.length ? await uploadPhotos(user.id, updated.id, photos.add) : { paths: [] as string[], failed: 0 };
+      const images = [...(updated.image_urls ?? []), ...paths];
+      const saved: Tx = { ...updated, image_urls: images.length ? images : null };
       const { error } = await supabase.from("transactions").update({
+        image_urls: saved.image_urls,
         type: updated.type,
         parent_category: updated.parent_category,
         sub_category: updated.sub_category,
@@ -217,9 +231,12 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         console.error("[Supabase update error]", error);
         /* Not saved on the server: go back to the previous values */
         if (previous) setTransactions((p) => p.map((t) => (t.id === updated.id ? previous : t)));
+        removePhotos(paths);
         showToast("toastUpdateFailed", true);
       } else {
-        showToast("toastChangesSaved");
+        setTransactions((p) => p.map((t) => (t.id === updated.id ? saved : t)));
+        removePhotos(photos.remove);
+        showToast(failed ? "toastPhotosFailed" : "toastChangesSaved", failed > 0);
       }
     } else {
       /* Guest: keep the browser copy in step, otherwise the edit is lost on reload */
@@ -237,11 +254,12 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         showToast("toastClearFailed", true);
         return;
       }
+      removePhotos(transactions.flatMap((t) => t.image_urls ?? []));
     }
     setTransactions([]);
     saveTx([]);
     showToast("toastCleared");
-  }, [user, showToast]);
+  }, [user, showToast, transactions]);
 
   const navItems: { id: Tab; label: string; Icon: React.FC<IP> }[] = [
     { id: "home", label: t("home"), Icon: IcoHome },
@@ -367,7 +385,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
                 </div>
               )}
               {tab === "home" && <HomeTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} cal={homeCal} onOpenSettings={openSettings} showDots={settings.transactionDots} />}
-              {tab === "add" && <AddTab onAdd={addTx} customDate={settings.customDate} />}
+              {tab === "add" && <AddTab onAdd={addTx} customDate={settings.customDate} photosEnabled={!!user} />}
               {tab === "analytics" && <AnalyticsTab txs={transactions} currency={settings.currency} />}
               {tab === "search" && <SearchTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} showDots={settings.transactionDots} />}
               {tab === "profile" && (
@@ -416,7 +434,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         )}
         {editTx && (
           <EditModal
-            tx={editTx} currency={settings.currency} customDate={settings.customDate}
+            tx={editTx} currency={settings.currency} customDate={settings.customDate} photosEnabled={!!user}
             onClose={() => setEditTx(null)}
             onSave={updateTx}
           />

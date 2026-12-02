@@ -98,7 +98,7 @@ const english = {
   dataNoteGuest: "Guest data lives in this browser only. Nothing is sent to any server.",
   dataNotePhone: "Saved in this browser only. Nothing is sent to any server.",
   dangerZone: "Danger zone",
-  dangerCloud: "This permanently deletes all {count} {tx} from your Montra account. If you also use the Montra mobile app, they will be deleted there too. This cannot be undone.",
+  dangerCloud: "This permanently deletes all {count} {tx} and their photos from your Montra account. If you also use the Montra mobile app, they will be deleted there too. This cannot be undone.",
   dangerLocal: "This permanently deletes all {count} {tx} stored in this browser. This cannot be undone.",
   txOne: "transaction",
   txMany: "transactions",
@@ -291,6 +291,22 @@ const english = {
   locUnsupported: "Location isn't available in this browser.",
   mapLabel: "Map of the transaction's location",
   openInMaps: "Open in Maps",
+
+  // Photos
+  photosLabel: "PHOTOS",
+  addPhoto: "Add photo",
+  removePhotoN: "Remove photo {n}",
+  photoN: "Photo {n}",
+  openPhotoN: "Open photo {n}",
+  photoOf: "{n} of {total}",
+  prevPhoto: "Previous photo",
+  nextPhoto: "Next photo",
+  preparingPhoto: "Preparing…",
+  signInForPhotos: "Sign in to add photos.",
+  photoUnreadable: "Couldn't read that photo. Try a JPEG or PNG.",
+  photoTooLarge: "That photo is too large (max {mb} MB).",
+  photoLoadFailed: "Couldn't load this photo.",
+  toastPhotosFailed: "Saved, but some photos couldn't be uploaded. Check your connection and add them again with Edit.",
 };
 
 export type TKey = keyof typeof english;
@@ -389,7 +405,7 @@ const filipino: Record<TKey, string> = {
   dataNoteGuest: "Sa browser na ito lamang ang data ng bisita. Walang ipinapadala sa anumang server.",
   dataNotePhone: "Naka-save sa browser na ito lamang. Walang ipinapadala sa anumang server.",
   dangerZone: "Mapanganib na bahagi",
-  dangerCloud: "Permanenteng buburahin nito ang lahat ng {count} {tx} mula sa iyong Montra account. Kung ginagamit mo rin ang Montra mobile app, mabubura rin ang mga ito roon. Hindi na ito maibabalik.",
+  dangerCloud: "Permanenteng buburahin nito ang lahat ng {count} {tx} at ang mga larawan nito mula sa iyong Montra account. Kung ginagamit mo rin ang Montra mobile app, mabubura rin ang mga ito roon. Hindi na ito maibabalik.",
   dangerLocal: "Permanenteng buburahin nito ang lahat ng {count} {tx} na naka-store sa browser na ito. Hindi na ito maibabalik.",
   txOne: "transaksyon",
   txMany: "transaksyon",
@@ -582,6 +598,22 @@ const filipino: Record<TKey, string> = {
   locUnsupported: "Hindi available ang lokasyon sa browser na ito.",
   mapLabel: "Mapa ng lokasyon ng transaksyon",
   openInMaps: "Buksan sa Maps",
+
+  // Photos
+  photosLabel: "MGA LARAWAN",
+  addPhoto: "Magdagdag ng larawan",
+  removePhotoN: "Alisin ang larawan {n}",
+  photoN: "Larawan {n}",
+  openPhotoN: "Buksan ang larawan {n}",
+  photoOf: "{n} sa {total}",
+  prevPhoto: "Nakaraang larawan",
+  nextPhoto: "Susunod na larawan",
+  preparingPhoto: "Inihahanda…",
+  signInForPhotos: "Mag-sign in para makapagdagdag ng mga larawan.",
+  photoUnreadable: "Hindi mabasa ang larawang iyon. Subukan ang JPEG o PNG.",
+  photoTooLarge: "Masyadong malaki ang larawang iyon (hanggang {mb} MB lang).",
+  photoLoadFailed: "Hindi ma-load ang larawang ito.",
+  toastPhotosFailed: "Na-save, pero hindi na-upload ang ilang larawan. Tingnan ang iyong koneksyon at idagdag muli gamit ang I-edit.",
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };

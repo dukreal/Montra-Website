@@ -15,6 +15,8 @@ export interface Tx {
   /* Optional point where the transaction happened (null = none) */
   latitude?: number | null;
   longitude?: number | null;
+  /* Up to 3 photo paths in the private "transaction-photos" bucket (or full links from elsewhere) */
+  image_urls?: string[] | null;
 }
 export type ThemeMode = "dark" | "light";
 export type TextSize = "small" | "medium" | "large";

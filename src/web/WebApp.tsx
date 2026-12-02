@@ -87,6 +87,7 @@ export default function WebApp() {
           .montra-add-cat { order: 3; }
           .montra-add-sub { order: 4; }
           .montra-add-loc { order: 5; }
+          .montra-add-photos { order: 5; }
           .montra-add-date { order: 5; }
           .montra-add-foot { order: 6; position: sticky; bottom: 0; }
           .montra-cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
@@ -139,6 +140,13 @@ export default function WebApp() {
         @keyframes donutIn { from { opacity: 0; transform: rotate(-25deg) scale(0.92); } to { opacity: 1; transform: none; } }
         @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
         .montra-opt { background: transparent; } .montra-opt:hover { background: var(--card2); }
+        /* Location switch (Current | Pick on Map): icon above the label when the switch itself is narrow */
+        .montra-loc-segs { container-type: inline-size; }
+        @container (max-width: 340px) {
+          .montra-loc-seg { flex-direction: column !important; gap: 3px !important; font-size: 15px !important; padding: 8px 6px !important; text-align: center; line-height: 1.2; }
+        }
+        /* Full-size photo viewer (PhotoGallery) */
+        .montra-viewer { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,0.92); }
         /* Map pin (Leaflet marker in LocationMap) */
         /* "Pick on Map": a large dialog on desktop, full screen on phones */
         .montra-picker { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); }
