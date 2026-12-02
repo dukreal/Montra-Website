@@ -41,7 +41,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   const homeCal = useHomeCalendar();
   const [detailTx, setDetailTx] = useState<Tx | null>(null);
   const [editTx, setEditTx] = useState<Tx | null>(null);
-  const [toast, setToast] = useState<{ msg: TKey; error: boolean } | null>(null);
+  const [toast, setToast] = useState<{ msg: TKey; error: boolean; id: number } | null>(null);
+  const toastId = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loadingTx, setLoadingTx] = useState(!!user);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   /* Messages are kept as translation keys, so they show in the current language */
   const showToast = useCallback((msg: TKey, error = false) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast({ msg, error });
+    setToast({ msg, error, id: ++toastId.current });
     toastTimer.current = setTimeout(() => setToast(null), error ? 5000 : 2500);
   }, []);
 
@@ -440,6 +441,16 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
           />
         )}
         {toast && <Toast message={t(toast.msg)} error={toast.error} />}
+        {/* For screen readers: announcers that are always on the page, so every message is read out
+            (a region created together with its message is often missed). Saves are read politely,
+            errors at once. A new key per message makes the same message twice in a row read twice.
+            The visual toast above is hidden from screen readers so nothing is read twice. */}
+        <div className="montra-sr" role="status" aria-live="polite" aria-atomic="true">
+          {toast && !toast.error && <span key={toast.id}>{t(toast.msg)}</span>}
+        </div>
+        <div className="montra-sr" role="alert" aria-atomic="true">
+          {toast?.error && <span key={toast.id}>{t(toast.msg)}</span>}
+        </div>
       </div>
     </LangContext.Provider>
   );
