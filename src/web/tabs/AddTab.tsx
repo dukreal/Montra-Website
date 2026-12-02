@@ -7,6 +7,8 @@ import { TEXT, CARD, CARD2, BORDER, RED, GREEN, SUB, RED_TEXT, GREEN_TEXT } from
 import type { Tx, TxType } from "@/web/types";
 import { CatIcon, IcoPlus, IcoGrid } from "@/web/icons";
 import { DatePickerModal } from "@/web/components/DatePickerModal";
+import { LocationField } from "@/web/components/LocationField";
+import type { GeoPoint } from "@/web/location";
 import type { TKey } from "@/web/i18n";
 import { useT } from "@/web/useT";
 
@@ -20,6 +22,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISO);
   const [showCal, setShowCal] = useState(false);
+  const [location, setLocation] = useState<GeoPoint | null>(null);
   /* The error is kept as a translation key, so it follows a language change while it is showing */
   const [error, setError] = useState<TKey | "">("");
 
@@ -29,7 +32,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
   const reset = () => {
     setAmount(""); setParentCat(""); setSubCat(""); setNotes("");
-    setDate(todayISO()); setError("");
+    setDate(todayISO()); setError(""); setLocation(null);
   };
 
   const handleSubmit = () => {
@@ -48,6 +51,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       sub_category: subCat,
       notes,
       created_at: created.toISOString(),
+      latitude: location?.lat ?? null,
+      longitude: location?.lng ?? null,
     });
     reset();
   };
@@ -202,6 +207,11 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
         <textarea aria-label={t("notes")} placeholder={t("notePlaceholder")} value={notes} maxLength={150} onChange={(e) => setNotes(e.target.value.slice(0, 150))} rows={2}
           style={{ ...inputStyle, resize: "none" as const, fontFamily: "inherit" }}
         />
+      </div>
+
+      {/* Location (optional) */}
+      <div className="montra-add-loc" style={{ marginBottom: 22 }}>
+        <LocationField value={location} onChange={setLocation} label="locationLabel" />
       </div>
 
       {/* Date */}

@@ -12,6 +12,9 @@ export interface Tx {
   last_edited_at?: string | null;
   original_amount?: number | null;
   original_notes?: string | null;
+  /* Optional point where the transaction happened (null = none) */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 export type ThemeMode = "dark" | "light";
 export type TextSize = "small" | "medium" | "large";

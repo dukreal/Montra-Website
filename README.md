@@ -94,6 +94,7 @@ Plain section links such as `#features` are not routes and show the landing page
 - **Guest:** transactions and settings stay in this browser (`localStorage` keys `montra-transactions` and `montra-settings`). Signing out clears the cached transactions of the account that was signed in.
 - **Tabs:** Home (monthly summary and calendar), Add, Analytics (week, month and year), Search, Profile and Settings (theme, accent colour, text size, language and Advanced options).
 - **Languages:** English and Filipino (Settings → Language). Category names, month names and dates stay in English.
+- **Location (optional):** Add and Edit have *Use current location*. The browser asks for permission first, and it only works on `https://` or `localhost`. The transaction's detail shows a small map, the place name and an *Open in Maps* link. Map tiles and place names come from OpenStreetMap (tiles and the Nominatim service, both meant for light use); the place name is looked up when shown and not stored. Leaflet draws the map and is downloaded only when a map is shown.
 
 ## Status
 
@@ -103,6 +104,7 @@ Not available yet:
 
 - US Dollar and Euro currencies
 - Custom categories and subcategories
+- Photos on transactions (the `image_urls` column is not used yet)
 
 ## Branching workflow
 
@@ -178,7 +180,7 @@ Rules for the values: no quotes, no trailing `/` on the URL. Restart `npm run de
    grant select, insert, update, delete on public.transactions to authenticated;
    ```
 
-   The web app writes `id`, `user_id`, `amount`, `type`, `parent_category`, `sub_category`, `notes`, `created_at`, `is_edited`, `last_edited_at`, `original_amount` and `original_notes`. The photo and location columns are optional and are not used by the web app.
+   The web app writes `id`, `user_id`, `amount`, `type`, `parent_category`, `sub_category`, `notes`, `created_at`, `is_edited`, `last_edited_at`, `original_amount`, `original_notes`, `latitude` and `longitude`. The `image_urls` column is optional and not used by the web app yet.
 3. **Check Row Level Security.** These two queries should show `true` and one policy that uses `auth.uid() = user_id`:
 
    ```sql

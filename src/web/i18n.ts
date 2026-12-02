@@ -267,7 +267,20 @@ const english = {
 
   // Edit dialog: type and date
   txType: "Transaction type",
-  dateLocked: "Turn on Custom Date in Settings to change the date."
+  dateLocked: "Turn on Custom Date in Settings to change the date.",
+
+  // Location
+  locationLabel: "LOCATION (optional)",
+  locationLabelPlain: "LOCATION",
+  useCurrentLocation: "Use current location",
+  gettingLocation: "Getting your location…",
+  updateLocation: "Update",
+  removeLocation: "Remove",
+  locDenied: "Location access was blocked. Allow it for this site in your browser settings, then try again.",
+  locFailed: "Couldn't get your location. Check that location is turned on, then try again.",
+  locUnsupported: "Location isn't available in this browser.",
+  mapLabel: "Map of the transaction's location",
+  openInMaps: "Open in Maps",
 };
 
 export type TKey = keyof typeof english;
@@ -535,7 +548,20 @@ const filipino: Record<TKey, string> = {
 
   // Edit dialog: type and date
   txType: "Uri ng transaksyon",
-  dateLocked: "I-on ang Custom na Petsa sa Mga Setting para mapalitan ang petsa."
+  dateLocked: "I-on ang Custom na Petsa sa Mga Setting para mapalitan ang petsa.",
+
+  // Location
+  locationLabel: "LOKASYON (opsyonal)",
+  locationLabelPlain: "LOKASYON",
+  useCurrentLocation: "Gamitin ang kasalukuyang lokasyon",
+  gettingLocation: "Kinukuha ang iyong lokasyon…",
+  updateLocation: "I-update",
+  removeLocation: "Alisin",
+  locDenied: "Hinarang ang access sa lokasyon. Payagan ito para sa site na ito sa settings ng iyong browser, saka subukang muli.",
+  locFailed: "Hindi makuha ang iyong lokasyon. Tiyaking naka-on ang lokasyon, saka subukang muli.",
+  locUnsupported: "Hindi available ang lokasyon sa browser na ito.",
+  mapLabel: "Mapa ng lokasyon ng transaksyon",
+  openInMaps: "Buksan sa Maps",
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };

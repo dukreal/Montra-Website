@@ -9,13 +9,15 @@ import type { Tx, TxType } from "@/web/types";
 import type { TKey } from "@/web/i18n";
 import { CatIcon, IcoX } from "@/web/icons";
 import { DatePickerModal } from "@/web/components/DatePickerModal";
+import { LocationField } from "@/web/components/LocationField";
+import { txPoint, type GeoPoint } from "@/web/location";
 import { useT } from "@/web/useT";
 
 /* Local calendar date of a timestamp as "YYYY-MM-DD" */
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /* ─── EditModal ──────────────────────────────────────────────────────────── */
-/* Edits type, category, subcategory, amount, notes and (with Custom Date on) the date.
+/* Edits type, category, subcategory, amount, notes, location and (with Custom Date on) the date.
    Only the original amount and notes are remembered (original_amount / original_notes). */
 export function EditModal({ tx, currency, customDate, onClose, onSave }: {
   tx: Tx; currency: string; customDate: boolean; onClose: () => void; onSave: (updated: Tx) => void;
@@ -32,6 +34,7 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
   const created = new Date(tx.created_at);
   const [date, setDate] = useState(() => isoDay(created));
   const [showCal, setShowCal] = useState(false);
+  const [location, setLocation] = useState<GeoPoint | null>(() => txPoint(tx));
   const [error, setError] = useState<TKey | "">("");
 
   const isExp = type === "expense";
@@ -65,6 +68,8 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
       type, parent_category: parentCat, sub_category: subCat,
       amount: n, notes,
       created_at: when.toISOString(),
+      latitude: location?.lat ?? null,
+      longitude: location?.lng ?? null,
       is_edited: true,
       last_edited_at: new Date().toISOString(),
       original_amount: tx.is_edited ? tx.original_amount : tx.amount,
@@ -174,6 +179,11 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
               </div>
             )}
 
+            {/* Location */}
+            <div style={{ marginBottom: 22 }}>
+              <LocationField value={location} onChange={setLocation} label="locationLabelPlain" />
+            </div>
+
             {/* Notes */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <label style={fieldLabel}>{t("notesLabelPlain")}</label>
@@ -182,9 +192,10 @@ export function EditModal({ tx, currency, customDate, onClose, onSave }: {
             <textarea aria-label={t("notes")} value={notes} maxLength={150} placeholder={t("notePlaceholder")} onChange={(e) => setNotes(e.target.value.slice(0, 150))} rows={3} style={{ ...inputStyle, marginBottom: 22, resize: "none", fontFamily: "inherit", lineHeight: 1.5 }} />
 
             {error && <div role="alert" style={{ color: RED_TEXT, fontSize: 16, marginBottom: 14 }}>{t(error)}</div>}
-            <div style={{ display: "flex", gap: 12 }}>
-              <button onClick={onClose} style={outlineBtn}>{t("cancel")}</button>
-              <button onClick={handleSave} disabled={!valid} style={{ ...primaryBtn, flex: 1, padding: "12px 12px", whiteSpace: "nowrap", opacity: valid ? 1 : 0.5, cursor: valid ? "pointer" : "not-allowed" }}>{t("saveChanges")}</button>
+            {/* Side by side when there is room; on narrow phones they stack, Save on top */}
+            <div style={{ display: "flex", flexWrap: "wrap-reverse", gap: 12 }}>
+              <button onClick={onClose} style={{ ...outlineBtn, flex: "1 1 140px" }}>{t("cancel")}</button>
+              <button onClick={handleSave} disabled={!valid} style={{ ...primaryBtn, flex: "1 1 140px", padding: "12px 12px", lineHeight: 1.25, opacity: valid ? 1 : 0.5, cursor: valid ? "pointer" : "not-allowed" }}>{t("saveChanges")}</button>
             </div>
           </div>
         </div>
