@@ -6,6 +6,7 @@ import { btnReset, navBtnStyle } from "@/web/styles";
 import { SUB, BORDER, TEXT, CARD, ACCENT, ACCENT_TEXT, CARD2, aTint, GREEN, RED, ON_ACCENT, ON_RED, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx, TxType } from "@/web/types";
 import { IcoChevLeft, IcoChevRight, CatIcon } from "@/web/icons";
+import { useT } from "@/web/useT";
 
 /* ─── DonutChart ─────────────────────────────────────────────────────────── */
 interface Segment { value: number; color: string; name: string; icon: string }
@@ -18,6 +19,7 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
   activeName?: string | null;
   onSelect?: (seg: Segment | null) => void;
 }) {
+  const { t } = useT();
   const [hov, setHov] = useState<number | null>(null);
   const total = segments.reduce((s, d) => s + d.value, 0);
   const pad = 10; // room for the pop-out offset
@@ -29,7 +31,7 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
   if (total === 0) {
     return (
       <div style={{ width: size, height: size, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-        <span style={{ color: SUB, fontSize: 16 }}>No data yet</span>
+        <span style={{ color: SUB, fontSize: 16 }}>{t("noDataYet")}</span>
       </div>
     );
   }
@@ -67,7 +69,7 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
 
   return (
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0, animation: "donutIn 0.6s cubic-bezier(.2,.8,.2,1) both" }}>
-      <svg width={size} height={size} style={{ display: "block", overflow: "visible" }} role="img" aria-label="Category breakdown chart">
+      <svg width={size} height={size} style={{ display: "block", overflow: "visible" }} role="img" aria-label={t("breakdownChart")}>
         <circle cx={cx} cy={cy} r={(R + ri) / 2} fill="none" stroke={BORDER} strokeOpacity={0.35} strokeWidth={R - ri} />
         {arcs.map((arc) => {
           const on = focus === arc.i;
@@ -93,7 +95,7 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
         textAlign: "center", pointerEvents: "none", width: hole - 16,
       }}>
         <div style={{ fontSize: 14, color: SUB, marginBottom: 4, fontWeight: 700, letterSpacing: "0.08em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {focusSeg ? focusSeg.name.split(" & ")[0].toUpperCase() : "TOTAL"}
+          {focusSeg ? focusSeg.name.split(" & ")[0].toUpperCase() : t("total")}
         </div>
         <div style={{ fontSize: amtSize, fontWeight: 800, color: TEXT, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           {amtStr}
@@ -151,6 +153,7 @@ function AnimatedCard({ children, style, padding = 20 }: { children: React.React
 }
 
 export function AnalyticsTab({ txs, currency }: { txs: Tx[]; currency: string }) {
+  const { t } = useT();
   const [txType, setTxType] = useState<TxType>("expense");
   const [viewMode, setViewMode] = useState<"week" | "month" | "year">("month");
   const today = new Date();
@@ -164,8 +167,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
   useEffect(() => {
     if (!selectedSeg || !isPhone) return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => slicePanelRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" }), 500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => slicePanelRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" }), 500);
+    return () => clearTimeout(timer);
   }, [selectedSeg, isPhone]);
 
   // The donut is 280px, but shrinks to fit the card on narrow phones.
@@ -204,8 +207,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
   }, [viewMode, year, month, weekStart]);
 
   const periodTxs = useMemo(() => txs.filter(tx => inPeriod(tx.created_at)), [txs, inPeriod]);
-  const totalIncome = useMemo(() => periodTxs.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0), [periodTxs]);
-  const totalExpense = useMemo(() => periodTxs.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0), [periodTxs]);
+  const totalIncome = useMemo(() => periodTxs.filter(x => x.type === "income").reduce((s, x) => s + x.amount, 0), [periodTxs]);
+  const totalExpense = useMemo(() => periodTxs.filter(x => x.type === "expense").reduce((s, x) => s + x.amount, 0), [periodTxs]);
   const balance = totalIncome - totalExpense;
 
   const filtered = useMemo(() => periodTxs.filter(tx => tx.type === txType), [periodTxs, txType]);
@@ -236,7 +239,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
     ? `${MONTHS[month]} ${year}`
     : viewMode === "year"
     ? `${year}`
-    : `Week ${isoWeekNum(weekStart)} · ${fmtShort(weekStart)} - ${fmtShort(weekEnd)}`;
+    : `${t("weekN", { n: isoWeekNum(weekStart) })} · ${fmtShort(weekStart)} - ${fmtShort(weekEnd)}`;
 
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const atEnd = viewMode === "month"
@@ -285,7 +288,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
 
       {/* Period pill with nav arrows */}
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, position: "relative" }}>
-        <button onClick={prevPeriod} aria-label="Previous period" className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle }}>
+        <button onClick={prevPeriod} aria-label={t("prevPeriod")} className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle }}>
           <IcoChevLeft size={15} color={TEXT} />
         </button>
         <button className="montra-period" onClick={togglePicker} aria-expanded={pickerOpen} style={{
@@ -297,7 +300,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
           {periodLabel}
           <span style={{ fontSize: 11, transform: pickerOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}>▼</span>
         </button>
-        <button onClick={nextPeriod} aria-label="Next period" disabled={atEnd} className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle, opacity: atEnd ? 0.3 : 1, cursor: atEnd ? "not-allowed" : "pointer" }}>
+        <button onClick={nextPeriod} aria-label={t("nextPeriod")} disabled={atEnd} className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle, opacity: atEnd ? 0.3 : 1, cursor: atEnd ? "not-allowed" : "pointer" }}>
           <IcoChevRight size={15} color={TEXT} />
         </button>
 
@@ -320,9 +323,9 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
           ) : (
             <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                <button onClick={() => setPickYear(y => y - 1)} aria-label="Previous year" style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
+                <button onClick={() => setPickYear(y => y - 1)} aria-label={t("prevYear")} style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
                 <span style={{ fontWeight: 800, color: TEXT, fontSize: 16 }}>{viewMode === "week" ? `${MONTHS[pickMonth]} ${pickYear}` : pickYear}</span>
-                <button onClick={() => !isCurrentYear(pickYear) && setPickYear(y => y + 1)} aria-label="Next year" disabled={isCurrentYear(pickYear)}
+                <button onClick={() => !isCurrentYear(pickYear) && setPickYear(y => y + 1)} aria-label={t("nextYear")} disabled={isCurrentYear(pickYear)}
                   style={{ ...btnReset, opacity: isCurrentYear(pickYear) ? 0.25 : 1, cursor: isCurrentYear(pickYear) ? "not-allowed" : "pointer" }}>
                   <IcoChevRight size={16} color={SUB} />
                 </button>
@@ -341,14 +344,14 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
               </div>
               {viewMode === "week" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 14, borderTop: `1px solid ${BORDER}`, paddingTop: 14 }}>
-                  {weekOptions.length === 0 && <div style={{ color: SUB, fontSize: 15, textAlign: "center" }}>No weeks available</div>}
+                  {weekOptions.length === 0 && <div style={{ color: SUB, fontSize: 15, textAlign: "center" }}>{t("noWeeks")}</div>}
                   {weekOptions.map(w => {
                     const e = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 6);
                     const on = +w === +weekStart;
                     return (
                       <button key={+w} onClick={() => { setWeekStart(w); setSelectedSeg(null); setPickerOpen(false); }}
                         style={{ ...pickBtn(on), padding: "10px 14px", textAlign: "left", display: "flex", justifyContent: "space-between" }}>
-                        <span>Week {isoWeekNum(w)}</span><span style={{ opacity: 0.85 }}>{fmtShort(w)} - {fmtShort(e)}</span>
+                        <span>{t("weekN", { n: isoWeekNum(w) })}</span><span style={{ opacity: 0.85 }}>{fmtShort(w)} - {fmtShort(e)}</span>
                       </button>
                     );
                   })}
@@ -361,17 +364,16 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
 
       {/* Week / Month / Year segmented */}
       <div style={{ display: "flex", background: CARD, borderRadius: 12, padding: 4, border: `1px solid ${BORDER}` }}>
-        {(["Week", "Month", "Year"] as const).map(v => {
-          const key = v.toLowerCase() as "week" | "month" | "year";
+        {(["week", "month", "year"] as const).map(key => {
           const active = viewMode === key;
           return (
-            <button key={v} className="montra-seg" onClick={() => { setViewMode(key); setSelectedSeg(null); setPickerOpen(false); }} style={{
+            <button key={key} className="montra-seg" onClick={() => { setViewMode(key); setSelectedSeg(null); setPickerOpen(false); }} style={{
               flex: 1, padding: "9px 0", borderRadius: 9,
               background: active ? ACCENT : "transparent",
               color: active ? ON_ACCENT : SUB,
               border: "none", fontWeight: active ? 700 : 500, fontSize: 16, cursor: "pointer",
               transition: "background 0.2s, color 0.2s",
-            }}>{v}</button>
+            }}>{t(key)}</button>
           );
         })}
       </div>
@@ -380,15 +382,15 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
       <div className="montra-sumcard" style={{ background: CARD, borderRadius: 16, padding: "18px 12px", border: `1px solid ${BORDER}` }}>
         <div className="montra-sum" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
           <div style={{ textAlign: "center" }}>
-            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>Income</div>
+            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>{t("income")}</div>
             <div style={{ color: GREEN_TEXT, fontWeight: 700, fontSize: 16 }}>+{fmtAmt(totalIncome, currency)}</div>
           </div>
           <div style={{ textAlign: "center", borderLeft: `1px solid ${BORDER}`, borderRight: `1px solid ${BORDER}` }}>
-            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>Expense</div>
+            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>{t("expense")}</div>
             <div style={{ color: RED_TEXT, fontWeight: 700, fontSize: 16 }}>-{fmtAmt(totalExpense, currency)}</div>
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>Balance</div>
+            <div style={{ color: SUB, fontSize: 15, marginBottom: 6 }}>{t("balance")}</div>
             <div style={{ color: balance >= 0 ? TEXT : RED_TEXT, fontWeight: 700, fontSize: 16 }}>
               {balance >= 0 ? "+" : "-"}{fmtAmt(Math.abs(balance), currency)}
             </div>
@@ -406,9 +408,9 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 16, color: TEXT }}>
-              {txType === "expense" ? "Expense" : "Income"} Breakdown
+              {txType === "expense" ? t("expenseBreakdown") : t("incomeBreakdown")}
             </div>
-            <div style={{ color: SUB, fontSize: 15, marginTop: 3 }}>Top categories this period</div>
+            <div style={{ color: SUB, fontSize: 15, marginTop: 3 }}>{t("topCategories")}</div>
           </div>
           <div style={{ display: "flex", background: CARD2, borderRadius: 10, padding: 3, gap: 2, border: `1px solid ${BORDER}` }}>
             <button className="montra-typebtn" onClick={() => { setTxType("expense"); setSelectedSeg(null); }} style={{
@@ -416,13 +418,13 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
               background: txType === "expense" ? RED : "transparent",
               color: txType === "expense" ? ON_RED : SUB,
               border: "none", fontWeight: 600, fontSize: 15, cursor: "pointer", transition: "all 0.2s",
-            }}>Expense</button>
+            }}>{t("expense")}</button>
             <button className="montra-typebtn" onClick={() => { setTxType("income"); setSelectedSeg(null); }} style={{
               padding: "6px 13px", borderRadius: 8,
               background: txType === "income" ? GREEN : "transparent",
               color: txType === "income" ? ON_ACCENT : SUB,
               border: "none", fontWeight: 600, fontSize: 15, cursor: "pointer", transition: "all 0.2s",
-            }}>Income</button>
+            }}>{t("income")}</button>
           </div>
         </div>
 
@@ -430,9 +432,9 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "48px 0" }}>
             <GhostPie size={72} />
             <div style={{ fontWeight: 700, fontSize: 18, color: TEXT, marginTop: 18, marginBottom: 6 }}>
-              No {txType === "expense" ? "Expenses" : "Income"}
+              {txType === "expense" ? t("noExpenses") : t("noIncome")}
             </div>
-            <div style={{ color: SUB, fontSize: 16 }}>No records for this period</div>
+            <div style={{ color: SUB, fontSize: 16 }}>{t("noRecords")}</div>
           </div>
         ) : (
           <div>
@@ -500,7 +502,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "14px 0" }}>
             <GhostPie size={52} />
-            <span style={{ color: SUB, fontSize: 16 }}>Tap a slice to see transactions</span>
+            <span style={{ color: SUB, fontSize: 16 }}>{t("tapSlice")}</span>
           </div>
         )}
       </AnimatedCard>
