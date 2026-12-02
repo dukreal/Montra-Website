@@ -23,6 +23,11 @@ import { ProfileTab } from "@/web/tabs/ProfileTab";
 import { SearchTab } from "@/web/tabs/SearchTab";
 import { SettingsTab } from "@/web/tabs/SettingsTab";
 
+/* Rows per request: Supabase's default "Max rows" (Project Settings → API) */
+const PAGE_SIZE = 1000;
+/* Safety stop so a server problem can never make the loader request pages forever */
+const MAX_ROWS = 1_000_000;
+
 /* ─── AppShell (authenticated) ───────────────────────────────────────────── */
 export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: () => void }) {
   const [transactions, setTransactions] = useState<Tx[]>([]);
@@ -65,15 +70,36 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
     setShowLoadError(false);
     let failure: string | null = null;
     try {
-      const { data, error } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-      if (error || !data) {
-        failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
-      } else {
-        const mapped: Tx[] = data.map((r: Record<string, unknown>) => ({
+      /* Supabase returns at most 1,000 rows per request, so load page by page until a page
+         comes back short. The second sort on id keeps rows with the same time in a fixed order,
+         so none is skipped or repeated between pages. A failed page fails the whole load:
+         no half-loaded list that looks complete. */
+      const rows: Record<string, unknown>[] = [];
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, from + PAGE_SIZE - 1);
+        if (error || !data) {
+          failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
+          break;
+        }
+        rows.push(...data);
+        if (data.length < PAGE_SIZE || from >= MAX_ROWS) break;
+      }
+      if (failure === null) {
+        /* A row added on another device while paging can shift the pages by one: drop repeats */
+        const seen = new Set<string>();
+        const unique: Record<string, unknown>[] = [];
+        for (const r of rows) {
+          if (seen.has(r.id as string)) continue;
+          seen.add(r.id as string);
+          unique.push(r);
+        }
+        const mapped: Tx[] = unique.map((r: Record<string, unknown>) => ({
           id: r.id as string,
           amount: r.amount as number,
           type: r.type as TxType,
