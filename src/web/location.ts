@@ -28,6 +28,25 @@ export function getCurrentPoint(): Promise<GeoPoint> {
   });
 }
 
+/* ─── Place search (forward geocoding) ───────────────────────────────────── */
+/* Nominatim's rules forbid search-as-you-type, so this runs only when the user submits a search.
+   Results near the visible map come first (viewbox), but places elsewhere are still found. */
+export type PlaceResult = { point: GeoPoint; name: string; detail: string };
+export type Bounds = { south: number; west: number; north: number; east: number };
+
+export async function searchPlaces(query: string, lang: Language, near?: Bounds): Promise<PlaceResult[]> {
+  const params = new URLSearchParams({ format: "jsonv2", q: query, limit: "5", "accept-language": lang === "filipino" ? "fil,en" : "en" });
+  if (near) params.set("viewbox", `${near.west},${near.north},${near.east},${near.south}`);
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
+  if (!res.ok) throw new Error(`Place search failed (${res.status})`);
+  const list = (await res.json()) as { lat: string; lon: string; name?: string; display_name: string }[];
+  return list.map((r) => {
+    const parts = r.display_name.split(", ");
+    const name = r.name || parts[0];
+    return { point: { lat: Number(r.lat), lng: Number(r.lon) }, name, detail: parts.filter((x) => x !== name).slice(0, 3).join(", ") };
+  });
+}
+
 /* ─── Place name (reverse geocoding) ─────────────────────────────────────── */
 /* OpenStreetMap's free Nominatim service turns a point into "Lahug, Cebu City".
    It is meant for light use (at most one request per second), so results are cached

@@ -94,7 +94,7 @@ Plain section links such as `#features` are not routes and show the landing page
 - **Guest:** transactions and settings stay in this browser (`localStorage` keys `montra-transactions` and `montra-settings`). Signing out clears the cached transactions of the account that was signed in.
 - **Tabs:** Home (monthly summary and calendar), Add, Analytics (week, month and year), Search, Profile and Settings (theme, accent colour, text size, language and Advanced options).
 - **Languages:** English and Filipino (Settings → Language). Category names, month names and dates stay in English.
-- **Location (optional):** Add and Edit have *Use current location*. The browser asks for permission first, and it only works on `https://` or `localhost`. The transaction's detail shows a small map, the place name and an *Open in Maps* link. Map tiles and place names come from OpenStreetMap (tiles and the Nominatim service, both meant for light use); the place name is looked up when shown and not stored. Leaflet draws the map and is downloaded only when a map is shown.
+- **Location (optional):** Add and Edit have *Current* (the browser asks for permission first; only on `https://` or `localhost`) and *Pick on Map* (search a place, tap the map or drag the pin, then *Confirm Location*). The transaction's detail shows a small map, the place name and an *Open in Maps* link. Map tiles, place names and place search come from OpenStreetMap (tiles and the Nominatim service, both meant for light use; search runs only when submitted, as Nominatim requires); the place name is looked up when shown and not stored. Leaflet draws the map and is downloaded only when a map is shown.
 
 ## Status
 
