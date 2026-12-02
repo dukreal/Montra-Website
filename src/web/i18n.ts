@@ -307,6 +307,9 @@ const english = {
   photoTooLarge: "That photo is too large (max {mb} MB).",
   photoLoadFailed: "Couldn't load this photo.",
   toastPhotosFailed: "Saved, but some photos couldn't be uploaded. Check your connection and add them again with Edit.",
+
+  // Analytics period picker
+  choosePeriod: "Choose a period",
 };
 
 export type TKey = keyof typeof english;
@@ -614,6 +617,9 @@ const filipino: Record<TKey, string> = {
   photoTooLarge: "Masyadong malaki ang larawang iyon (hanggang {mb} MB lang).",
   photoLoadFailed: "Hindi ma-load ang larawang ito.",
   toastPhotosFailed: "Na-save, pero hindi na-upload ang ilang larawan. Tingnan ang iyong koneksyon at idagdag muli gamit ang I-edit.",
+
+  // Analytics period picker
+  choosePeriod: "Pumili ng panahon",
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };

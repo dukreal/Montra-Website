@@ -7,6 +7,7 @@ import { primaryBtn, btnReset } from "@/web/styles";
 import { BG, CARD, CARD2, BORDER, TEXT, SUB, ACCENT_TEXT, RED_TEXT, aTint } from "@/web/theme";
 import { fmtCoords, fmtDistance, getCurrentPoint, searchPlaces, usePlaceName, type GeoPoint, type PlaceResult } from "@/web/location";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* Where the map starts when there is no location yet and the current one is not available */
 const PHILIPPINES: GeoPoint = { lat: 12.8797, lng: 121.774 };
@@ -127,13 +128,8 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
     return () => { clearTimeout(timer); ctrl.abort(); };
   }, [q]);
 
-  /* Escape closes the picker (the search box handles its own Escape first); focus moves into the dialog */
-  useEffect(() => {
-    panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onClose(); } };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  /* Focus, Tab, Escape (the search box handles its own Escape first): see useDialog */
+  useDialog(panelRef, onClose);
 
   const onType = (value: string) => {
     setQuery(value);

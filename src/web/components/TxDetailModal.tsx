@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { IoCash, IoLocationSharp, IoOpenOutline } from "react-icons/io5";
 import { fmtDate, fmtTime } from "@/web/dates";
 import { getCat, fmtAmt } from "@/web/helpers";
@@ -10,12 +10,16 @@ import { fmtCoords, mapsLink, txPoint, usePlaceName } from "@/web/location";
 import { MapPreview } from "@/web/components/MapPreview";
 import { PhotoGallery } from "@/web/components/PhotoGallery";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* ─── TxDetailModal ──────────────────────────────────────────────────────── */
 export function TxDetailModal({ tx, currency, onClose, onDelete, onEdit }: {
   tx: Tx; currency: string; onClose: () => void; onDelete: (id: string) => void; onEdit: (tx: Tx) => void;
 }) {
   const { t, lang } = useT();
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialog(panel, onClose);
   const point = txPoint(tx);
   const place = usePlaceName(point, lang);
   const isExp = tx.type === "expense";
@@ -32,14 +36,14 @@ export function TxDetailModal({ tx, currency, onClose, onDelete, onEdit }: {
   ];
   return (
     <div style={overlay} onClick={onClose}>
-      <div className="montra-pop" style={{ ...modalBox, width: 460, padding: 0, overflowX: "hidden", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} className="montra-pop" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ ...modalBox, width: 460, padding: 0, overflowX: "hidden", overflowY: "auto", outline: "none" }} onClick={(e) => e.stopPropagation()}>
         {/* Top bar: category + close */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "22px 24px 0" }}>
           <div style={{ width: 48, height: 48, borderRadius: 14, background: `${catClr}1e`, border: `1px solid ${catClr}55`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             {cat ? <CatIcon name={cat.icon} color={cat.color} size={24} /> : <IoCash size={24} color={toneText} />}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <div id={titleId} style={{ fontSize: 18, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {tx.sub_category || tx.parent_category || t("uncategorized")}
             </div>
             <div style={{ fontSize: 15, color: SUB, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

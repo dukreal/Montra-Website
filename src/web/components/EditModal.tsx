@@ -17,6 +17,7 @@ import { discardPending, type PendingPhoto } from "@/web/photos";
 /* What changed in the photos: new ones to upload, saved ones to delete after the save works */
 export type PhotoChange = { add: Blob[]; remove: string[] };
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* Local calendar date of a timestamp as "YYYY-MM-DD" */
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -47,6 +48,8 @@ export function EditModal({ tx, currency, customDate, photosEnabled, onClose, on
   useEffect(() => { newRef.current = newPhotos; }, [newPhotos]);
   useEffect(() => () => discardPending(newRef.current), []);
   const [error, setError] = useState<TKey | "">("");
+  const panel = useRef<HTMLDivElement>(null);
+  useDialog(panel, onClose);
 
   const isExp = type === "expense";
   const tone = isExp ? RED : GREEN;
@@ -93,7 +96,7 @@ export function EditModal({ tx, currency, customDate, photosEnabled, onClose, on
   return (
     <>
       <div style={overlay} onClick={onClose}>
-        <div className="montra-pop" role="dialog" aria-modal="true" aria-labelledby="edit-title" style={{ ...modalBox, width: 520, padding: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div ref={panel} className="montra-pop" role="dialog" aria-modal="true" aria-labelledby="edit-title" tabIndex={-1} style={{ ...modalBox, width: 520, padding: 0, outline: "none" }} onClick={(e) => e.stopPropagation()}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "24px 28px", borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ width: 48, height: 48, borderRadius: 14, background: `${cat?.color ?? tone}1e`, border: `1px solid ${cat?.color ?? tone}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               {cat ? <CatIcon name={cat.icon} color={cat.color} size={24} /> : <IoCash size={24} color={toneText} />}

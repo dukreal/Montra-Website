@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { MONTHS, M3, sameDay } from "@/web/dates";
 import { ACCENT, ACCENT_TEXT, BORDER, CARD, ON_ACCENT, SUB, TEXT, aTint } from "@/web/theme";
 import type { Tx } from "@/web/types";
-import { IcoChevLeft, IcoChevRight } from "@/web/icons";
+import { IcoChevLeft, IcoChevRight, IcoX } from "@/web/icons";
 import { useT } from "@/web/useT";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -127,6 +127,11 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
           <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, margin: "0 auto 10px", background: "color-mix(in srgb, var(--sub) 55%, transparent)" }} />
           <h2 id={titleId} style={{ margin: "0 0 4px", textAlign: "center", fontSize: 18, fontWeight: 800, color: TEXT }}>{t("selectDate")}</h2>
         </div>
+        {/* Visible close for people who can't drag (or don't know to) */}
+        <button type="button" className="montra-tap" onClick={onCancel} aria-label={t("close")}
+          style={{ position: "absolute", top: 8, right: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 12, background: "transparent", border: "none", cursor: "pointer" }}>
+          <IcoX size={20} color={SUB} />
+        </button>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
           <button className="montra-tap" type="button" aria-label={t("prevYear")} onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
