@@ -112,11 +112,12 @@ export default function WebApp() {
           .montra-slice-panel { scroll-margin-bottom: 112px; }
           .montra-tap { min-width: 44px !important; min-height: 44px !important; }
           .montra-calmonth { min-height: 44px; padding: 6px 6px !important; white-space: nowrap; }
-          button[aria-label="Previous month"], button[aria-label="Next month"], button[aria-label="Previous year"], button[aria-label="Next year"], button[aria-label="Close"] { min-width: 44px !important; min-height: 44px !important; }
-          [role="group"][aria-label="Selection mode"] button { min-height: 44px !important; }
+          /* Calendar arrows, year arrows and dialog close buttons use .montra-tap above.
+             Classes, not aria-labels, so the sizes do not depend on the language. */
+          [role="group"].montra-modegroup button { min-height: 44px !important; }
           .montra-datewrap button[aria-haspopup="dialog"] { min-height: 44px; margin: -1px 0; }
-          .montra-datewrap button[aria-label="Clear date filter"] { position: relative; }
-          .montra-datewrap button[aria-label="Clear date filter"]::after { content: ""; position: absolute; inset: -9px; }
+          .montra-datewrap button.montra-cleardate { position: relative; }
+          .montra-datewrap button.montra-cleardate::after { content: ""; position: absolute; inset: -9px; }
           .montra-settings-nav { width: 100% !important; }
           /* Empty Home: fill only the room left under the header (not the desktop 440px), so the page does not scroll.
              --tz is the Text Size zoom of the page; the viewport height has to be divided by it. */

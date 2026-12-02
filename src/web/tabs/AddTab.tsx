@@ -251,9 +251,9 @@ function DatePickerModal({ value, onClose, onSelect }: { value: string; onClose:
     <div style={overlay} onClick={onClose}>
       <div style={{ ...modalBox, width: 460, padding: 32 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-          <button onClick={() => shift(-1)} aria-label={t("prevMonth")} style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
+          <button className="montra-tap" onClick={() => shift(-1)} aria-label={t("prevMonth")} style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
           <span style={{ fontWeight: 800, color: TEXT, fontSize: 20 }}>{MONTHS[view.month]} {view.year}</span>
-          <button onClick={() => !atCurrentMonth && shift(1)} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, padding: 8, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
+          <button className="montra-tap" onClick={() => !atCurrentMonth && shift(1)} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, padding: 8, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
             <IcoChevRight size={22} color={SUB} />
           </button>
         </div>

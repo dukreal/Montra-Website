@@ -45,7 +45,7 @@ export function EditModal({ tx, currency, onClose, onSave }: {
               {isExp ? "Expense" : "Income"} · {tx.sub_category || tx.parent_category}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" style={{ ...btnReset, width: 36, height: 36, borderRadius: 10, background: CARD2 }}>
+          <button className="montra-tap" onClick={onClose} aria-label="Close" style={{ ...btnReset, width: 36, height: 36, borderRadius: 10, background: CARD2 }}>
             <IcoX size={18} color={SUB} />
           </button>
         </div>

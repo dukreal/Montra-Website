@@ -129,11 +129,11 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-          <button type="button" aria-label={t("prevYear")} onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <button className="montra-tap" type="button" aria-label={t("prevYear")} onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <IcoChevLeft size={22} color={TEXT} />
           </button>
           <span aria-live="polite" style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>{year}</span>
-          <button type="button" aria-label={t("nextYear")} disabled={atNow} onClick={() => changeYear(1)}
+          <button className="montra-tap" type="button" aria-label={t("nextYear")} disabled={atNow} onClick={() => changeYear(1)}
             style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center", opacity: atNow ? 0.25 : 1, cursor: atNow ? "not-allowed" : "pointer" }}>
             <IcoChevRight size={22} color={TEXT} />
           </button>
