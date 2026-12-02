@@ -1,15 +1,18 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { IoChevronBack, IoSearch, IoLocationSharp, IoCheckmark } from "react-icons/io5";
 import { primaryBtn, btnReset } from "@/web/styles";
-import { BG, CARD, CARD2, BORDER, TEXT, SUB, ACCENT_TEXT, RED_TEXT } from "@/web/theme";
-import { fmtCoords, getCurrentPoint, searchPlaces, usePlaceName, type GeoPoint, type PlaceResult } from "@/web/location";
+import { BG, CARD, CARD2, BORDER, TEXT, SUB, ACCENT_TEXT, RED_TEXT, aTint } from "@/web/theme";
+import { fmtCoords, fmtDistance, getCurrentPoint, searchPlaces, usePlaceName, type GeoPoint, type PlaceResult } from "@/web/location";
 import { useT } from "@/web/useT";
 
 /* Where the map starts when there is no location yet and the current one is not available */
 const PHILIPPINES: GeoPoint = { lat: 12.8797, lng: 121.774 };
+/* Search starts at this many characters, after a pause in typing of this long */
+const MIN_CHARS = 3;
+const TYPING_PAUSE_MS = 350;
 
 const PIN = L.divIcon({ className: "", html: '<span class="montra-pin-hit"><span class="montra-pin"></span></span>', iconSize: [44, 44], iconAnchor: [22, 22] });
 
@@ -24,7 +27,8 @@ function useSettled<T>(value: T, ms: number): T {
 }
 
 /* ─── LocationPicker ─────────────────────────────────────────────────────── */
-/* "Pick on Map": search a place, tap the map or drag the pin, then confirm.
+/* "Pick on Map": search a place (results appear as you type, nearest first),
+   tap the map or drag the pin, then confirm.
    Full screen on phones, a large dialog on desktop. Rendered into .montra-shell (where the
    theme variables live), outside any transformed dialog. Loaded on demand with Leaflet. */
 export default function LocationPicker({ initial, onConfirm, onClose }: {
@@ -36,8 +40,10 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
   const [locating, setLocating] = useState(initial === null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceResult[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "failed">("idle");
+  const [listOpen, setListOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const listId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -45,6 +51,8 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
   const initialRef = useRef(initial);
   /* Once the user taps, drags or picks a search result, the current location must not move the pin */
   const touched = useRef(false);
+  /* The user's own position, when known: search results are sorted by distance from it */
+  const hereRef = useRef<GeoPoint | null>(null);
   const settled = useSettled(point, 600);
   const place = usePlaceName(settled, lang);
   const placeShown = settled === point ? place : null;
@@ -61,7 +69,7 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(map);
-    map.on("click", (e: L.LeafletMouseEvent) => { touched.current = true; setPoint({ lat: e.latlng.lat, lng: e.latlng.lng }); });
+    map.on("click", (e: L.LeafletMouseEvent) => { touched.current = true; setListOpen(false); setPoint({ lat: e.latlng.lat, lng: e.latlng.lng }); });
     mapRef.current = map;
     const timer = setTimeout(() => map.invalidateSize(), 120);
     return () => { clearTimeout(timer); map.remove(); mapRef.current = null; markerRef.current = null; };
@@ -78,49 +86,87 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
     markerRef.current = marker;
   }, [point]);
 
-  /* No location yet: start from the current one, like the mobile app */
+  /* Where the user is. With no location yet, this also places the pin, like the mobile app.
+     When editing a saved location, it is only read if the browser already allows it:
+     no permission prompt just for sorting search results. */
   useEffect(() => {
-    if (initialRef.current) return;
     let alive = true;
-    getCurrentPoint()
-      .then((p) => {
-        if (!alive || touched.current) return;
+    const placePin = initialRef.current === null;
+    const find = async () => {
+      if (!placePin) {
+        const perm = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+        if (perm?.state !== "granted") return;
+      }
+      const p = await getCurrentPoint();
+      if (!alive) return;
+      hereRef.current = p;
+      if (placePin && !touched.current) {
         setPoint(p);
         mapRef.current?.setView([p.lat, p.lng], 17);
-      })
+      }
+    };
+    find()
       .catch(() => { /* blocked or unavailable: the user can still search or tap the map */ })
       .finally(() => { if (alive) setLocating(false); });
     return () => { alive = false; };
   }, []);
 
-  /* Escape closes; focus moves into the dialog */
+  /* Search as you type: 3+ characters, after a short pause; an older request is cancelled */
+  const q = query.trim();
+  useEffect(() => {
+    if (q.length < MIN_CHARS) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setSearchState("loading");
+      const c = mapRef.current?.getCenter();
+      const near = hereRef.current ?? (c ? { lat: c.lat, lng: c.lng } : null);
+      searchPlaces(q, near, ctrl.signal)
+        .then((list) => { setResults(list); setActive(-1); setSearchState("idle"); })
+        .catch(() => { if (!ctrl.signal.aborted) { setResults(null); setSearchState("failed"); } });
+    }, TYPING_PAUSE_MS);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, [q]);
+
+  /* Escape closes the picker (the search box handles its own Escape first); focus moves into the dialog */
   useEffect(() => {
     panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onClose(); } };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const runSearch = async (e: FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
-    setSearching(true); setSearchFailed(false); setResults(null);
-    try {
-      const b = mapRef.current?.getBounds();
-      setResults(await searchPlaces(q, lang, b && { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }));
-    } catch {
-      setSearchFailed(true);
-    } finally {
-      setSearching(false);
-    }
+  const onType = (value: string) => {
+    setQuery(value);
+    setListOpen(true);
+    if (value.trim().length < MIN_CHARS) { setResults(null); setSearchState("idle"); }
   };
 
   const choose = (r: PlaceResult) => {
     touched.current = true;
     setPoint(r.point);
-    setResults(null);
+    setListOpen(false);
     mapRef.current?.setView([r.point.lat, r.point.lng], 17);
+  };
+
+  /* Results for what is typed now (kept while the list is closed, so ↓ can reopen it) */
+  const found = q.length >= MIN_CHARS && results ? results : [];
+  const showList = listOpen && q.length >= MIN_CHARS && (results !== null || searchState !== "idle");
+  const options = showList ? found : [];
+
+  /* ↓/↑ open the list and move through it, Enter picks (the first one if none is highlighted),
+     Escape closes the list (a second Escape closes the picker) */
+  const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && found.length) {
+      e.preventDefault();
+      const down = e.key === "ArrowDown";
+      setActive((i) => (!showList ? (down ? 0 : found.length - 1) : down ? (i + 1) % found.length : i <= 0 ? found.length - 1 : i - 1));
+      setListOpen(true);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (found.length) choose(found[showList ? Math.max(active, 0) : 0]);
+    } else if (e.key === "Escape" && showList) {
+      e.preventDefault(); setListOpen(false); setActive(-1);
+    }
   };
 
   const host = document.querySelector(".montra-shell") ?? document.body;
@@ -138,34 +184,38 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
           <span style={{ width: 44 }} />
         </div>
 
-        {/* Search (on submit only) */}
+        {/* Search: results appear as you type (3+ characters), nearest first */}
         <div style={{ position: "relative", padding: "12px 16px", flexShrink: 0 }}>
-          <form role="search" className="montra-picker-search" onSubmit={runSearch} style={{ display: "flex", alignItems: "center", gap: 8, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "0 6px 0 14px" }}>
+          <div className="montra-picker-search" style={{ display: "flex", alignItems: "center", gap: 10, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "0 14px" }}>
             <IoSearch size={19} color={SUB} style={{ flexShrink: 0 }} />
-            <input type="search" enterKeyHint="search" value={query} onChange={(e) => { setQuery(e.target.value); setSearchFailed(false); }}
+            <input type="search" enterKeyHint="search" value={query} onChange={(e) => onType(e.target.value)} onKeyDown={onSearchKey}
+              onFocus={() => setListOpen(true)}
               placeholder={t("searchPlace")} aria-label={t("searchPlace")}
+              role="combobox" aria-autocomplete="list" aria-expanded={showList} aria-controls={listId}
+              aria-activedescendant={active >= 0 && options[active] ? `${listId}-${active}` : undefined}
               style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", color: TEXT, fontSize: 16, padding: "13px 0" }} />
-            <button type="submit" disabled={searching || !query.trim()} style={{
-              ...btnReset, minHeight: 40, padding: "0 12px", borderRadius: 10, background: CARD2,
-              color: query.trim() ? ACCENT_TEXT : SUB, fontWeight: 700, fontSize: 15, flexShrink: 0,
-            }}>{searching ? t("searching") : t("searchAction")}</button>
-          </form>
-          {(results || searchFailed) && (
-            <div role="status" style={{ position: "absolute", left: 16, right: 16, top: "calc(100% - 4px)", zIndex: 2, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, boxShadow: "0 12px 30px rgba(0,0,0,0.35)", overflow: "hidden" }}>
-              {searchFailed && <div style={{ padding: "14px 16px", color: RED_TEXT, fontSize: 15 }}>{t("searchFailed")}</div>}
-              {results && results.length === 0 && <div style={{ padding: "14px 16px", color: SUB, fontSize: 15 }}>{t("noPlacesFound")}</div>}
-              {results?.map((r, i) => (
-                <button key={`${r.point.lat},${r.point.lng},${i}`} type="button" onClick={() => choose(r)} style={{
-                  display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 16px", minHeight: 52,
-                  background: "transparent", border: "none", borderTop: i ? `1px solid ${BORDER}` : "none", cursor: "pointer",
-                }}>
-                  <IoLocationSharp size={18} color={ACCENT_TEXT} style={{ flexShrink: 0 }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", color: TEXT, fontSize: 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
-                    {r.detail && <span style={{ display: "block", color: SUB, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.detail}</span>}
-                  </span>
-                </button>
-              ))}
+          </div>
+          {showList && (
+            <div style={{ position: "absolute", left: 16, right: 16, top: "calc(100% - 4px)", zIndex: 2, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, boxShadow: "0 12px 30px rgba(0,0,0,0.35)", overflow: "hidden" }}>
+              {searchState === "loading" && !results && <div role="status" style={{ padding: "14px 16px", color: SUB, fontSize: 15 }}>{t("searching")}</div>}
+              {searchState === "failed" && <div role="alert" style={{ padding: "14px 16px", color: RED_TEXT, fontSize: 15 }}>{t("searchFailed")}</div>}
+              {results && results.length === 0 && searchState !== "failed" && <div role="status" style={{ padding: "14px 16px", color: SUB, fontSize: 15 }}>{t("noPlacesFound")}</div>}
+              <div id={listId} role="listbox" aria-label={t("searchPlace")}>
+                {options.map((r, i) => (
+                  <div key={`${r.point.lat},${r.point.lng},${i}`} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+                    onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)} onMouseEnter={() => setActive(i)} style={{
+                      display: "flex", alignItems: "center", gap: 12, padding: "11px 16px", minHeight: 52, cursor: "pointer",
+                      background: i === active ? aTint(10) : "transparent", borderTop: i ? `1px solid ${BORDER}` : "none",
+                    }}>
+                    <IoLocationSharp size={18} color={ACCENT_TEXT} style={{ flexShrink: 0 }} />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "block", color: TEXT, fontSize: 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
+                      {r.detail && <span style={{ display: "block", color: SUB, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.detail}</span>}
+                    </span>
+                    {r.km !== null && <span style={{ color: SUB, fontSize: 14, fontWeight: 600, flexShrink: 0 }}>{fmtDistance(r.km)}</span>}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
