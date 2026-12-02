@@ -187,11 +187,12 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
         {section === "language" && (
           <div>
             {sectionHead(t("language"), t("languageSub"))}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {/* Real radio buttons (visually hidden): Tab reaches the list, ↑/↓ change the choice */}
+            <div role="radiogroup" aria-label={t("language")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {([{ key: "english", label: t("english"), flag: "🇺🇸", sub: t("countryUS"), enabled: true }, { key: "filipino", label: t("filipino"), flag: "🇵🇭", sub: t("countryPH"), enabled: true }] as const).map((l) => {
                 const on = settings.language === l.key;
                 return (
-                  <div key={l.key} aria-disabled={!l.enabled} onClick={() => l.enabled && onSave({ ...settings, language: l.key })} style={{
+                  <label key={l.key} className="montra-choice" style={{
                     display: "flex", alignItems: "center", gap: 14, padding: "14px 18px",
                     borderRadius: 13, cursor: l.enabled ? "pointer" : "not-allowed",
                     opacity: l.enabled ? 1 : 0.4,
@@ -199,7 +200,8 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
                     border: `2px solid ${on ? ACCENT : BORDER}`,
                     transition: "all 0.15s",
                   }}>
-                    <span style={{ fontSize: 32 }}>{l.flag}</span>
+                    <input type="radio" name="montra-language" className="montra-sr" checked={on} disabled={!l.enabled} onChange={() => onSave({ ...settings, language: l.key })} />
+                    <span aria-hidden="true" style={{ fontSize: 32 }}>{l.flag}</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 16, fontWeight: 700, color: on ? ACCENT_TEXT : TEXT }}>{l.label}</div>
                       <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>{l.sub}</div>
@@ -214,7 +216,7 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
                     }}>
                       {on && <IcoCheck size={10} color={ON_ACCENT} />}
                     </div>
-                  </div>
+                  </label>
                 );
               })}
             </div>
@@ -225,11 +227,11 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
         {section === "currency" && (
           <div>
             {sectionHead(t("currency"), t("currencySub"))}
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div role="radiogroup" aria-label={t("currency")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {currencies.map((c) => {
                 const on = settings.currency === c.code;
                 return (
-                  <div key={c.code} aria-disabled={!c.enabled} onClick={() => c.enabled && onSave({ ...settings, currency: c.code })} style={{
+                  <label key={c.code} className="montra-choice" style={{
                     display: "flex", alignItems: "center", gap: 14, padding: "12px 16px",
                     borderRadius: 12, cursor: c.enabled ? "pointer" : "not-allowed",
                     opacity: c.enabled ? 1 : 0.4,
@@ -237,7 +239,8 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
                     border: `1.5px solid ${on ? ACCENT : BORDER}`,
                     transition: "all 0.15s",
                   }}>
-                    <div style={{
+                    <input type="radio" name="montra-currency" className="montra-sr" checked={on} disabled={!c.enabled} onChange={() => onSave({ ...settings, currency: c.code })} />
+                    <div aria-hidden="true" style={{
                       width: 42, height: 42, borderRadius: 10, flexShrink: 0,
                       background: on ? aTint(12) : CARD2,
                       display: "flex", alignItems: "center", justifyContent: "center",
@@ -253,7 +256,8 @@ export function SettingsTab({ settings, onSave, onClear, txCount, user, onRefres
                       flexShrink: 0, transition: "all 0.15s",
                     }}>
                       {on && <IcoCheck size={10} color={ON_ACCENT} />}
-                    </div>                  </div>
+                    </div>
+                  </label>
                 );
               })}
             </div>

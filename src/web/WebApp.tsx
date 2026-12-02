@@ -170,6 +170,11 @@ export default function WebApp() {
         @media (prefers-reduced-motion: reduce) { .montra-tab, .montra-sheet, .montra-scrim, button { animation: none !important; transition: none !important; } }
         * { box-sizing: border-box; }
         .montra-root :focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; }
+        /* Visually hidden but still read by screen readers and reachable with the keyboard */
+        .montra-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        /* Radio cards (Settings): the focus ring goes around the whole card */
+        .montra-choice { position: relative; }
+        .montra-choice:has(input:focus-visible) { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; }
         .montra-main { scrollbar-gutter: stable both-edges; }
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
         input[type=number] { -moz-appearance: textfield; appearance: textfield; }
