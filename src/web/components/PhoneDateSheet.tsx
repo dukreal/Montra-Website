@@ -4,6 +4,7 @@ import { MONTHS, M3, sameDay } from "@/web/dates";
 import { ACCENT, ACCENT_TEXT, BORDER, CARD, ON_ACCENT, SUB, TEXT, aTint } from "@/web/theme";
 import type { Tx } from "@/web/types";
 import { IcoChevLeft, IcoChevRight } from "@/web/icons";
+import { useT } from "@/web/useT";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const cellBtn: React.CSSProperties = { border: "none", background: "none", padding: 0, cursor: "pointer", font: "inherit" };
@@ -28,6 +29,7 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useT();
   const sheetRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -123,15 +125,15 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
         <div onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd}
           style={{ margin: "-10px -16px 0", padding: "10px 16px 0", touchAction: "none", userSelect: "none", cursor: dragging ? "grabbing" : "grab" }}>
           <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, margin: "0 auto 10px", background: "color-mix(in srgb, var(--sub) 55%, transparent)" }} />
-          <h2 id={titleId} style={{ margin: "0 0 4px", textAlign: "center", fontSize: 18, fontWeight: 800, color: TEXT }}>Select Date</h2>
+          <h2 id={titleId} style={{ margin: "0 0 4px", textAlign: "center", fontSize: 18, fontWeight: 800, color: TEXT }}>{t("selectDate")}</h2>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-          <button type="button" aria-label="Previous year" onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <button type="button" aria-label={t("prevYear")} onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <IcoChevLeft size={22} color={TEXT} />
           </button>
           <span aria-live="polite" style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>{year}</span>
-          <button type="button" aria-label="Next year" disabled={atNow} onClick={() => changeYear(1)}
+          <button type="button" aria-label={t("nextYear")} disabled={atNow} onClick={() => changeYear(1)}
             style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center", opacity: atNow ? 0.25 : 1, cursor: atNow ? "not-allowed" : "pointer" }}>
             <IcoChevRight size={22} color={TEXT} />
           </button>
@@ -180,7 +182,7 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
         <button type="button" disabled={draft.day === null} onClick={onDone} style={{
           ...cellBtn, position: "sticky", bottom: 0, background: CARD, width: "100%", height: 52, fontSize: 17, fontWeight: 800,
           color: draft.day === null ? SUB : ACCENT_TEXT, cursor: draft.day === null ? "not-allowed" : "pointer",
-        }}>{draft.day === null ? "Pick a day" : "Done"}</button>
+        }}>{draft.day === null ? t("pickADay") : t("done")}</button>
       </div>
     </>,
     host,
