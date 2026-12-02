@@ -260,6 +260,10 @@ const english = {
   loginGuestWarning: "This browser has {count} saved {tx}. Signing in replaces them with the transactions from your account, so any guest transactions would be lost.",
   loginFootnote1: "Signed-in data is saved to your Montra account.",
   loginFootnote2: "Guest mode stores data locally in your browser only.",
+
+  // Loading and the load-error bar
+  loadingTx: "Loading your transactions…",
+  loadErrorBar: "Your transactions couldn't be loaded, so the lists below may be empty.",
 };
 
 export type TKey = keyof typeof english;
@@ -520,6 +524,10 @@ const filipino: Record<TKey, string> = {
   loginGuestWarning: "May {count} naka-save na {tx} sa browser na ito. Kapag nag-sign in ka, papalitan ang mga ito ng mga transaksyon mula sa iyong account, kaya mawawala ang iyong mga transaksyon bilang bisita.",
   loginFootnote1: "Kapag naka-sign in, naka-save ang data sa iyong Montra account.",
   loginFootnote2: "Sa guest mode, sa browser mo lang naka-save ang data.",
+
+  // Loading and the load-error bar
+  loadingTx: "Nilo-load ang iyong mga transaksyon…",
+  loadErrorBar: "Hindi ma-load ang iyong mga transaksyon, kaya maaaring walang laman ang mga listahan sa ibaba.",
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };

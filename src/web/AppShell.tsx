@@ -317,14 +317,15 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
           {loadingTx ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 16, color: SUB }}>
               <div style={{ width: 36, height: 36, borderRadius: "50%", border: `3px solid ${BORDER}`, borderTopColor: ACCENT, animation: "spin 0.8s linear infinite" }} />
-              <span style={{ fontSize: 16 }}>Loading your transactions…</span>
+              <span style={{ fontSize: 16 }}>{t("loadingTx")}</span>
             </div>
           ) : (
             <div key={tab} className="montra-tab" style={{ maxWidth: 1360, margin: "0 auto", width: "100%" }}>
-               {loadError && !showLoadError && (
+               {/* "" means the server gave no detail, which is still an error */}
+               {loadError !== null && !showLoadError && (
                 <div role="alert" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 20, padding: "12px 16px", borderRadius: 14, background: "#FF6B6B14", border: "1px solid #FF6B6B40" }}>
-                  <span style={{ flex: 1, minWidth: 200, color: TEXT, fontSize: 16, lineHeight: 1.4 }}>Your transactions couldn't be loaded, so the lists below may be empty.</span>
-                  <button onClick={fetchFromSupabase} style={{ ...outlineBtn, flex: "none", padding: "8px 18px" }}>Retry</button>
+                  <span style={{ flex: 1, minWidth: 200, color: TEXT, fontSize: 16, lineHeight: 1.4 }}>{t("loadErrorBar")}</span>
+                  <button onClick={fetchFromSupabase} style={{ ...outlineBtn, flex: "none", padding: "8px 18px" }}>{t("retry")}</button>
                 </div>
               )}
               {tab === "home" && <HomeTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} cal={homeCal} onOpenSettings={openSettings} showDots={settings.transactionDots} />}

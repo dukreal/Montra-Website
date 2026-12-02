@@ -92,7 +92,8 @@ Plain section links such as `#features` are not routes and show the landing page
 - **Sign in:** *Continue with Google* (through Supabase) or *Continue as Guest*.
 - **Signed in:** transactions are read from and written to the Supabase `transactions` table, only for the signed-in user.
 - **Guest:** transactions and settings stay in this browser (`localStorage` keys `montra-transactions` and `montra-settings`). Signing out clears the cached transactions of the account that was signed in.
-- **Tabs:** Home (monthly summary and calendar), Add, Analytics (week, month and year), Search, Profile and Settings (theme, accent colour, text size).
+- **Tabs:** Home (monthly summary and calendar), Add, Analytics (week, month and year), Search, Profile and Settings (theme, accent colour, text size, language and Advanced options).
+- **Languages:** English and Filipino (Settings → Language). Category names, month names and dates stay in English.
 
 ## Status
 
@@ -100,10 +101,8 @@ The landing page and the web app are in this repository.
 
 Not available yet:
 
-- Filipino language (shown as "Coming soon" in Settings)
 - US Dollar and Euro currencies
 - Custom categories and subcategories
-- A phone-friendly bottom navigation bar (the sidebar is used on every screen size)
 
 ## Branching workflow
 
