@@ -7,6 +7,7 @@ import { ACCENT, ACCENT_TEXT, BORDER, CARD, GREEN_TEXT, ON_ACCENT, RED_TEXT, SUB
 import type { Tx } from "@/web/types";
 import { IcoChevDown } from "@/web/icons";
 import { PhoneDateSheet, type SheetDraft } from "@/web/components/PhoneDateSheet";
+import { useT } from "@/web/useT";
 
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
@@ -26,6 +27,7 @@ export function PhoneHomeBar({ year, month, transactions, selectedDay, income, e
   onOpenSettings: () => void;
   showDots?: boolean;
 }) {
+  const { t } = useT();
   const [today] = useState(() => new Date());
   const [picking, setPicking] = useState(false);
   /* The date being browsed in the sheet. Home only changes when "Done" applies it. */
@@ -55,16 +57,16 @@ export function PhoneHomeBar({ year, month, transactions, selectedDay, income, e
   }, [year, month, selectedDay]);
 
   const summary: [string, string, string][] = [
-    ["Income", `+${fmtAmt(income, currency)}`, GREEN_TEXT],
-    ["Expense", `-${fmtAmt(expense, currency)}`, RED_TEXT],
-    ["Balance", `${balance < 0 ? "-" : ""}${fmtAmt(Math.abs(balance), currency)}`, balance < 0 ? RED_TEXT : TEXT],
+    [t("income"), `+${fmtAmt(income, currency)}`, GREEN_TEXT],
+    [t("expense"), `-${fmtAmt(expense, currency)}`, RED_TEXT],
+    [t("balance"), `${balance < 0 ? "-" : ""}${fmtAmt(Math.abs(balance), currency)}`, balance < 0 ? RED_TEXT : TEXT],
   ];
 
   return (
     <div className="montra-phone-home">
       <div style={{ position: "relative", textAlign: "center", minHeight: 44, marginBottom: 12 }}>
         <h1 style={{ margin: 0, lineHeight: "44px", color: TEXT, fontSize: 24, fontWeight: 800 }}>Montra</h1>
-        <button type="button" onClick={onOpenSettings} aria-label="Settings"
+        <button type="button" onClick={onOpenSettings} aria-label={t("settings")}
           style={{ ...btnReset, position: "absolute", right: 0, top: 0, width: 44, height: 44, borderRadius: "50%", background: CARD, border: `1px solid ${BORDER}` }}>
           <IoSettingsOutline size={22} color={TEXT} />
         </button>
@@ -81,7 +83,7 @@ export function PhoneHomeBar({ year, month, transactions, selectedDay, income, e
       <PhoneDateSheet open={picking} draft={draft} today={today} transactions={transactions} showDots={showDots}
         onDraft={setDraft} onDone={() => { if (draft.day === null) return; onSelectDay(new Date(draft.year, draft.month, draft.day)); setPicking(false); }} onCancel={() => setPicking(false)} />
 
-      <div ref={stripRef} className="montra-daystrip" role="group" aria-label="Pick a day"
+      <div ref={stripRef} className="montra-daystrip" role="group" aria-label={t("pickADay")}
         style={{ position: "relative", display: "flex", gap: 8, overflowX: "auto", padding: "4px 2px 8px", marginBottom: 12 }}>
         {days.map((d) => {
           const isSel = sameDay(d, selectedDay);
