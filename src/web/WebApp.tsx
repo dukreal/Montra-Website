@@ -86,6 +86,7 @@ export default function WebApp() {
           .montra-add-notes { order: 2; }
           .montra-add-cat { order: 3; }
           .montra-add-sub { order: 4; }
+          .montra-add-loc { order: 5; }
           .montra-add-date { order: 5; }
           .montra-add-foot { order: 6; position: sticky; bottom: 0; }
           .montra-cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
@@ -138,6 +139,8 @@ export default function WebApp() {
         @keyframes donutIn { from { opacity: 0; transform: rotate(-25deg) scale(0.92); } to { opacity: 1; transform: none; } }
         @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
         .montra-opt { background: transparent; } .montra-opt:hover { background: var(--card2); }
+        /* Map pin (Leaflet marker in LocationMap) */
+        .montra-pin { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.45); }
         .montra-pop { animation: popIn 0.22s cubic-bezier(.2,.8,.2,1) both; max-height: 92vh; overflow-y: auto; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .montra-tab { animation: fadeIn 0.28s ease backwards; }

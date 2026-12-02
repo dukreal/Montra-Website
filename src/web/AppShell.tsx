@@ -111,6 +111,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
           last_edited_at: r.last_edited_at as string | null,
           original_amount: r.original_amount as number | null,
           original_notes: r.original_notes as string | null,
+          latitude: typeof r.latitude === "number" ? r.latitude : null,
+          longitude: typeof r.longitude === "number" ? r.longitude : null,
         }));
         setTransactions(mapped);
         saveTx(mapped);
@@ -151,6 +153,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         sub_category: tx.sub_category || null,
         notes: tx.notes || null,
         created_at: tx.created_at,
+        latitude: tx.latitude ?? null,
+        longitude: tx.longitude ?? null,
         is_edited: false,
       }]);
       if (error) {
@@ -200,6 +204,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         parent_category: updated.parent_category,
         sub_category: updated.sub_category,
         created_at: updated.created_at,
+        latitude: updated.latitude ?? null,
+        longitude: updated.longitude ?? null,
         amount: updated.amount,
         notes: updated.notes,
         is_edited: true,
@@ -216,6 +222,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         showToast("toastChangesSaved");
       }
     } else {
+      /* Guest: keep the browser copy in step, otherwise the edit is lost on reload */
+      saveTx(loadTx().map((t) => (t.id === updated.id ? updated : t)));
       showToast("toastChangesSaved");
     }
   }, [user, showToast, transactions]);
