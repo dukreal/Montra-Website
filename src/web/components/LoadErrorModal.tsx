@@ -1,12 +1,15 @@
 import { overlay, modalBox, outlineBtn, primaryBtn } from "@/web/styles";
 import { RED, SUB, TEXT, RED_TEXT } from "@/web/theme";
 import { IcoX } from "@/web/icons";
+import { useT } from "@/web/useT";
 
 /* ─── LoadErrorModal ─────────────────────────────────────────────────────── */
-/* Shown when the signed-in transactions could not be fetched. */
+/* Shown when the signed-in transactions could not be fetched.
+   detail: the server's error text, "" when it gave none, or null for no details line. */
 export function LoadErrorModal({ detail, onRetry, onClose }: {
   detail: string | null; onRetry: () => void; onClose: () => void;
 }) {
+  const { t } = useT();
   return (
     <div style={overlay}>
       <div className="montra-pop" role="dialog" aria-modal="true" aria-labelledby="load-error-title" style={{ ...modalBox, width: 440, padding: 28 }}>
@@ -14,15 +17,15 @@ export function LoadErrorModal({ detail, onRetry, onClose }: {
           <div style={{ width: 44, height: 44, borderRadius: 12, background: "#FF6B6B1e", border: `1px solid ${RED}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <IcoX size={20} color={RED_TEXT} />
           </div>
-          <h3 id="load-error-title" style={{ margin: 0, color: TEXT, fontSize: 20, fontWeight: 800, lineHeight: 1.25 }}>Couldn't load your transactions</h3>
+          <h3 id="load-error-title" style={{ margin: 0, color: TEXT, fontSize: 20, fontWeight: 800, lineHeight: 1.25 }}>{t("loadErrorTitle")}</h3>
         </div>
         <p style={{ margin: "0 0 8px", color: SUB, fontSize: 16, lineHeight: 1.55 }}>
-          We couldn't reach your account, so your transactions aren't showing. Nothing has been deleted. Check your connection and try again.
+          {t("loadErrorBody")}
         </p>
-        {detail && <p style={{ margin: "0 0 20px", color: SUB, fontSize: 14, opacity: 0.8 }}>Details: {detail}</p>}
-        <div style={{ display: "flex", gap: 12, marginTop: detail ? 0 : 20 }}>
-          <button onClick={onClose} style={outlineBtn}>Close</button>
-          <button onClick={onRetry} autoFocus style={{ ...primaryBtn, flex: 1 }}>Retry</button>
+        {detail !== null && <p style={{ margin: "0 0 20px", color: SUB, fontSize: 14, opacity: 0.8 }}>{t("errorDetails", { detail: detail || t("unknownError") })}</p>}
+        <div style={{ display: "flex", gap: 12, marginTop: detail !== null ? 0 : 20 }}>
+          <button onClick={onClose} style={outlineBtn}>{t("close")}</button>
+          <button onClick={onRetry} autoFocus style={{ ...primaryBtn, flex: 1 }}>{t("retry")}</button>
         </div>
       </div>
     </div>

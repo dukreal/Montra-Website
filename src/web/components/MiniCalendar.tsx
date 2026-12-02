@@ -83,7 +83,7 @@ export function MiniCalendar({ year, month, transactions, selection, pending = n
     }}>
      <div ref={innerRef} style={{ padding: "18px 16px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-        <button onClick={onPrevMonth} aria-label={t("prevMonth")} style={btnReset}>
+        <button className="montra-tap" onClick={onPrevMonth} aria-label={t("prevMonth")} style={btnReset}>
           <IcoChevLeft size={17} color={SUB} />
         </button>
         <button className="montra-calmonth" onClick={() => { setPickYear(year); setPicking((v) => !v); }} aria-expanded={picking}
@@ -91,7 +91,7 @@ export function MiniCalendar({ year, month, transactions, selection, pending = n
           {MONTHS[month]} {year}
           <span style={{ fontSize: 11, transform: picking ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}>▼</span>
         </button>
-        <button onClick={() => !atCurrentMonth && onNextMonth()} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
+        <button className="montra-tap" onClick={() => !atCurrentMonth && onNextMonth()} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
           <IcoChevRight size={17} color={SUB} />
         </button>
       </div>
@@ -99,9 +99,9 @@ export function MiniCalendar({ year, month, transactions, selection, pending = n
       <div style={{ display: "grid", position: "relative" }}>
         <div style={{ ...calLayer(picking), transform: picking ? "none" : "scale(0.97)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <button onClick={() => setPickYear((y) => y - 1)} aria-label={t("prevYear")} style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
+            <button className="montra-tap" onClick={() => setPickYear((y) => y - 1)} aria-label={t("prevYear")} style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
             <span style={{ fontWeight: 800, color: TEXT, fontSize: 16 }}>{pickYear}</span>
-            <button onClick={() => pickYear < today.getFullYear() && setPickYear((y) => y + 1)} aria-label={t("nextYear")} disabled={pickYear >= today.getFullYear()}
+            <button className="montra-tap" onClick={() => pickYear < today.getFullYear() && setPickYear((y) => y + 1)} aria-label={t("nextYear")} disabled={pickYear >= today.getFullYear()}
               style={{ ...btnReset, opacity: pickYear >= today.getFullYear() ? 0.25 : 1, cursor: pickYear >= today.getFullYear() ? "not-allowed" : "pointer" }}>
               <IcoChevRight size={16} color={SUB} />
             </button>
@@ -181,7 +181,7 @@ export function MiniCalendar({ year, month, transactions, selection, pending = n
 
       {onModeChange && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BORDER}` }}>
-          <div role="group" aria-label={t("selectionMode")} style={{ display: "flex", gap: 2, padding: 3, borderRadius: 10, background: CARD2, flexShrink: 0 }}>
+          <div className="montra-modegroup" role="group" aria-label={t("selectionMode")} style={{ display: "flex", gap: 2, padding: 3, borderRadius: 10, background: CARD2, flexShrink: 0 }}>
             {(["day", "range"] as const).map((m) => (
               <button key={m} onClick={() => onModeChange(m)} aria-pressed={mode === m} style={{
                 padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 600,

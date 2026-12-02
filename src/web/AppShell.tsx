@@ -34,7 +34,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   const homeCal = useHomeCalendar();
   const [detailTx, setDetailTx] = useState<Tx | null>(null);
   const [editTx, setEditTx] = useState<Tx | null>(null);
-  const [toast, setToast] = useState<{ msg: string; error: boolean } | null>(null);
+  const [toast, setToast] = useState<{ msg: TKey; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loadingTx, setLoadingTx] = useState(!!user);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -50,7 +50,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   useEffect(() => { saveSet(settings); }, [settings]);
 
   /* Show toast helper */
-  const showToast = useCallback((msg: string, error = false) => {
+  /* Messages are kept as translation keys, so they show in the current language */
+  const showToast = useCallback((msg: TKey, error = false) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ msg, error });
     toastTimer.current = setTimeout(() => setToast(null), error ? 5000 : 2500);
@@ -70,7 +71,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error || !data) {
-        failure = error?.message || "Unknown error";
+        failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
       } else {
         const mapped: Tx[] = data.map((r: Record<string, unknown>) => ({
           id: r.id as string,
@@ -89,11 +90,11 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         saveTx(mapped);
       }
     } catch (e) {
-      failure = e instanceof Error ? e.message : "Unknown error";
+      failure = e instanceof Error ? e.message : "";
     }
-    if (failure) {
+    if (failure !== null) {
       /* No silent fallback to old cached data: tell the user and let them retry */
-      console.error("[Supabase fetch error]", failure);
+      console.error("[Supabase fetch error]", failure || "Unknown error");
       setLoadError(failure);
       setShowLoadError(true);
     }
@@ -130,13 +131,13 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         console.error("[Supabase insert error]", error);
         /* Not saved: take the row back out so the list never shows something that will vanish on reload */
         setTransactions((p) => p.filter((t) => t.id !== tx.id));
-        showToast("Couldn't save this transaction, so it was not added. Check your connection and try again.", true);
+        showToast("toastSaveFailed", true);
       } else {
-        showToast("Transaction saved!");
+        showToast("toastSaved");
       }
     } else {
       saveTx([tx, ...loadTx()]);
-      showToast("Transaction saved (local only — not signed in).");
+      showToast("toastSavedLocal");
     }
   }, [user, showToast]);
 
@@ -152,13 +153,13 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         console.error("[Supabase delete error]", error);
         /* Not deleted on the server: put the row back where it was */
         if (removed) setTransactions((p) => (p.some((t) => t.id === id) ? p : [...p.slice(0, index), removed, ...p.slice(index)]));
-        showToast("Couldn't delete this transaction. It has been restored.", true);
+        showToast("toastDeleteFailed", true);
       } else {
-        showToast("Transaction deleted.");
+        showToast("toastDeleted");
       }
     } else {
       saveTx(loadTx().filter((t) => t.id !== id));
-      showToast("Transaction deleted.");
+      showToast("toastDeleted");
     }
   }, [user, showToast, transactions]);
 
@@ -180,12 +181,12 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         console.error("[Supabase update error]", error);
         /* Not saved on the server: go back to the previous values */
         if (previous) setTransactions((p) => p.map((t) => (t.id === updated.id ? previous : t)));
-        showToast("Couldn't save your changes. The previous values were restored.", true);
+        showToast("toastUpdateFailed", true);
       } else {
-        showToast("Changes saved.");
+        showToast("toastChangesSaved");
       }
     } else {
-      showToast("Changes saved.");
+      showToast("toastChangesSaved");
     }
   }, [user, showToast, transactions]);
 
@@ -195,13 +196,13 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
       const { error } = await supabase.from("transactions").delete().eq("user_id", user.id);
       if (error) {
         console.error("[Supabase clear error]", error);
-        showToast("Couldn't delete your data, so nothing was changed. Check your connection and try again.", true);
+        showToast("toastClearFailed", true);
         return;
       }
     }
     setTransactions([]);
     saveTx([]);
-    showToast("All data cleared.");
+    showToast("toastCleared");
   }, [user, showToast]);
 
   const navItems: { id: Tab; label: string; Icon: React.FC<IP> }[] = [
@@ -316,14 +317,15 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
           {loadingTx ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 16, color: SUB }}>
               <div style={{ width: 36, height: 36, borderRadius: "50%", border: `3px solid ${BORDER}`, borderTopColor: ACCENT, animation: "spin 0.8s linear infinite" }} />
-              <span style={{ fontSize: 16 }}>Loading your transactions…</span>
+              <span style={{ fontSize: 16 }}>{t("loadingTx")}</span>
             </div>
           ) : (
             <div key={tab} className="montra-tab" style={{ maxWidth: 1360, margin: "0 auto", width: "100%" }}>
-               {loadError && !showLoadError && (
+               {/* "" means the server gave no detail, which is still an error */}
+               {loadError !== null && !showLoadError && (
                 <div role="alert" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 20, padding: "12px 16px", borderRadius: 14, background: "#FF6B6B14", border: "1px solid #FF6B6B40" }}>
-                  <span style={{ flex: 1, minWidth: 200, color: TEXT, fontSize: 16, lineHeight: 1.4 }}>Your transactions couldn't be loaded, so the lists below may be empty.</span>
-                  <button onClick={fetchFromSupabase} style={{ ...outlineBtn, flex: "none", padding: "8px 18px" }}>Retry</button>
+                  <span style={{ flex: 1, minWidth: 200, color: TEXT, fontSize: 16, lineHeight: 1.4 }}>{t("loadErrorBar")}</span>
+                  <button onClick={fetchFromSupabase} style={{ ...outlineBtn, flex: "none", padding: "8px 18px" }}>{t("retry")}</button>
                 </div>
               )}
               {tab === "home" && <HomeTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} cal={homeCal} onOpenSettings={openSettings} showDots={settings.transactionDots} />}
@@ -381,7 +383,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
             onSave={updateTx}
           />
         )}
-        {toast && <Toast message={toast.msg} error={toast.error} />}
+        {toast && <Toast message={t(toast.msg)} error={toast.error} />}
       </div>
     </LangContext.Provider>
   );

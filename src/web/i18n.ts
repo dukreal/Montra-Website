@@ -211,6 +211,59 @@ const english = {
   noIncome: "No Income",
   noRecords: "No records for this period",
   tapSlice: "Tap a slice to see transactions",
+
+  // Detail dialog
+  detailCategory: "Category",
+  detailSubcategory: "Subcategory",
+  detailDate: "Date",
+  detailTime: "Time",
+  txDetails: "Transaction details",
+  close: "Close",
+  noteLabel: "NOTE",
+  edited: "Edited",
+  editedOn: "Edited on {date}",
+  originally: " · originally {amount}",
+  keep: "Keep",
+  confirmDelete: "Confirm delete",
+  delete: "Delete",
+  edit: "Edit",
+
+  // Edit dialog
+  editTransaction: "Edit Transaction",
+  notesLabelPlain: "NOTES",
+  saveChanges: "Save Changes",
+
+  // Load-error dialog
+  loadErrorTitle: "Couldn't load your transactions",
+  loadErrorBody: "We couldn't reach your account, so your transactions aren't showing. Nothing has been deleted. Check your connection and try again.",
+  errorDetails: "Details: {detail}",
+  unknownError: "Unknown error",
+  retry: "Retry",
+
+  // Messages (toasts)
+  toastSaved: "Transaction saved!",
+  toastSavedLocal: "Transaction saved (local only — not signed in).",
+  toastSaveFailed: "Couldn't save this transaction, so it was not added. Check your connection and try again.",
+  toastDeleted: "Transaction deleted.",
+  toastDeleteFailed: "Couldn't delete this transaction. It has been restored.",
+  toastChangesSaved: "Changes saved.",
+  toastUpdateFailed: "Couldn't save your changes. The previous values were restored.",
+  toastCleared: "All data cleared.",
+  toastClearFailed: "Couldn't delete your data, so nothing was changed. Check your connection and try again.",
+
+  // Login ("Montra Web" stays; "Back to site" reuses backToSite)
+  loginSubtitle: "Sign in with Google to save your transactions to your account and sync them across devices.",
+  continueGoogle: "Continue with Google",
+  redirecting: "Redirecting…",
+  loginOr: "or",
+  continueGuest: "Continue as Guest",
+  loginGuestWarning: "This browser has {count} saved {tx}. Signing in replaces them with the transactions from your account, so any guest transactions would be lost.",
+  loginFootnote1: "Signed-in data is saved to your Montra account.",
+  loginFootnote2: "Guest mode stores data locally in your browser only.",
+
+  // Loading and the load-error bar
+  loadingTx: "Loading your transactions…",
+  loadErrorBar: "Your transactions couldn't be loaded, so the lists below may be empty.",
 };
 
 export type TKey = keyof typeof english;
@@ -422,6 +475,59 @@ const filipino: Record<TKey, string> = {
   noIncome: "Walang Kita",
   noRecords: "Walang naitala sa panahong ito",
   tapSlice: "Pindutin ang isang bahagi para makita ang mga transaksyon",
+
+  // Detail dialog
+  detailCategory: "Kategorya",
+  detailSubcategory: "Subkategorya",
+  detailDate: "Petsa",
+  detailTime: "Oras",
+  txDetails: "Detalye ng transaksyon",
+  close: "Isara",
+  noteLabel: "TALA",
+  edited: "Na-edit",
+  editedOn: "Na-edit noong {date}",
+  originally: " · dating {amount}",
+  keep: "Huwag burahin",
+  confirmDelete: "Burahin na",
+  delete: "Burahin",
+  edit: "I-edit",
+
+  // Edit dialog
+  editTransaction: "I-edit ang Transaksyon",
+  notesLabelPlain: "TALA",
+  saveChanges: "I-save ang mga Pagbabago",
+
+  // Load-error dialog
+  loadErrorTitle: "Hindi ma-load ang iyong mga transaksyon",
+  loadErrorBody: "Hindi namin maabot ang iyong account, kaya hindi lumalabas ang iyong mga transaksyon. Walang nabura. Tingnan ang iyong koneksyon at subukang muli.",
+  errorDetails: "Detalye: {detail}",
+  unknownError: "Hindi alam na error",
+  retry: "Subukang muli",
+
+  // Messages (toasts)
+  toastSaved: "Na-save ang transaksyon!",
+  toastSavedLocal: "Na-save ang transaksyon (sa browser lang — hindi naka-sign in).",
+  toastSaveFailed: "Hindi na-save ang transaksyong ito, kaya hindi ito naidagdag. Tingnan ang iyong koneksyon at subukang muli.",
+  toastDeleted: "Nabura ang transaksyon.",
+  toastDeleteFailed: "Hindi mabura ang transaksyong ito. Ibinalik ito.",
+  toastChangesSaved: "Na-save ang mga pagbabago.",
+  toastUpdateFailed: "Hindi na-save ang iyong mga pagbabago. Ibinalik ang dati.",
+  toastCleared: "Nabura ang lahat ng data.",
+  toastClearFailed: "Hindi mabura ang iyong data, kaya walang nagbago. Tingnan ang iyong koneksyon at subukang muli.",
+
+  // Login ("Montra Web" stays; "Back to site" reuses backToSite)
+  loginSubtitle: "Mag-sign in gamit ang Google para ma-save ang iyong mga transaksyon sa iyong account at ma-sync sa iyong mga device.",
+  continueGoogle: "Magpatuloy gamit ang Google",
+  redirecting: "Nire-redirect…",
+  loginOr: "o",
+  continueGuest: "Magpatuloy bilang Bisita",
+  loginGuestWarning: "May {count} naka-save na {tx} sa browser na ito. Kapag nag-sign in ka, papalitan ang mga ito ng mga transaksyon mula sa iyong account, kaya mawawala ang iyong mga transaksyon bilang bisita.",
+  loginFootnote1: "Kapag naka-sign in, naka-save ang data sa iyong Montra account.",
+  loginFootnote2: "Sa guest mode, sa browser mo lang naka-save ang data.",
+
+  // Loading and the load-error bar
+  loadingTx: "Nilo-load ang iyong mga transaksyon…",
+  loadErrorBar: "Hindi ma-load ang iyong mga transaksyon, kaya maaaring walang laman ang mga listahan sa ibaba.",
 };
 
 const translations: Record<Language, Record<TKey, string>> = { english, filipino };
