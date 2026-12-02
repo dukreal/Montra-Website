@@ -323,9 +323,9 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
           ) : (
             <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                <button onClick={() => setPickYear(y => y - 1)} aria-label={t("prevYear")} style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
+                <button className="montra-tap" onClick={() => setPickYear(y => y - 1)} aria-label={t("prevYear")} style={btnReset}><IcoChevLeft size={16} color={SUB} /></button>
                 <span style={{ fontWeight: 800, color: TEXT, fontSize: 16 }}>{viewMode === "week" ? `${MONTHS[pickMonth]} ${pickYear}` : pickYear}</span>
-                <button onClick={() => !isCurrentYear(pickYear) && setPickYear(y => y + 1)} aria-label={t("nextYear")} disabled={isCurrentYear(pickYear)}
+                <button className="montra-tap" onClick={() => !isCurrentYear(pickYear) && setPickYear(y => y + 1)} aria-label={t("nextYear")} disabled={isCurrentYear(pickYear)}
                   style={{ ...btnReset, opacity: isCurrentYear(pickYear) ? 0.25 : 1, cursor: isCurrentYear(pickYear) ? "not-allowed" : "pointer" }}>
                   <IcoChevRight size={16} color={SUB} />
                 </button>

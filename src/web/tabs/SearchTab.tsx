@@ -230,7 +230,7 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
                   <IcoCalendar size={13} /> {dateFilter ? fmtDateSel(dateFilter) : t("chipDate")}
                 </button>
                 {dateFilter && (
-                  <button onClick={dates.clear} aria-label={t("clearDateFilter")} title={t("clearDate")} style={{
+                  <button className="montra-cleardate" onClick={dates.clear} aria-label={t("clearDateFilter")} title={t("clearDate")} style={{
                     display: "flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, marginRight: 6,
                     borderRadius: "50%", background: "transparent", border: "none", color: "inherit", cursor: "pointer",
                   }}>
