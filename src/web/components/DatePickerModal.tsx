@@ -36,7 +36,7 @@ export function DatePickerModal({ value, onClose, onSelect }: { value: string; o
   };
   return (
     <div style={overlay} onClick={onClose}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ ...modalBox, width: 460, padding: 32, outline: "none" }} onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} className="montra-tz montra-tz-box" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ ...modalBox, width: 460, padding: 32, outline: "none" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
           <button className="montra-tap" onClick={() => shift(-1)} aria-label={t("prevMonth")} style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
           <span id={titleId} aria-live="polite" style={{ fontWeight: 800, color: TEXT, fontSize: 20 }}>{MONTHS[view.month]} {view.year}</span>

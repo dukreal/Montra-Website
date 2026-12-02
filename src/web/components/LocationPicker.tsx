@@ -168,7 +168,7 @@ export default function LocationPicker({ initial, onConfirm, onClose }: {
   const host = document.querySelector(".montra-shell") ?? document.body;
   return createPortal(
     <div className="montra-picker" onClick={onClose}>
-      <div ref={panelRef} className="montra-picker-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+      <div ref={panelRef} className="montra-picker-panel montra-tz" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         onClick={(e) => e.stopPropagation()} style={{ background: BG, border: `1px solid ${BORDER}`, color: TEXT, outline: "none" }}>
 
         {/* Header */}

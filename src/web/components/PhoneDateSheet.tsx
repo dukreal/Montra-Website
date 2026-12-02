@@ -112,9 +112,9 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
         opacity: open ? 1 - Math.min((dragY ?? 0) / 400, 1) * 0.8 : 0, visibility: open ? "visible" : "hidden",
         transition: dragging ? "none" : open ? "opacity 0.22s ease" : "opacity 0.22s ease, visibility 0s linear 0.22s",
       }} />
-      <div ref={sheetRef} className="montra-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{
+      <div ref={sheetRef} className="montra-sheet montra-tz" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{
         position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 1101, margin: "0 auto", maxWidth: 560, outline: "none",
-        maxHeight: "calc(100dvh - 24px)", overflowY: "auto", overscrollBehavior: "contain",
+        maxHeight: "calc((100dvh - 24px) / var(--tz, 1))", overflowY: "auto", overscrollBehavior: "contain",
         background: CARD, border: `1px solid ${BORDER}`, borderBottom: "none", borderRadius: "24px 24px 0 0",
         padding: "10px 16px calc(8px + env(safe-area-inset-bottom))", boxShadow: "0 -18px 48px rgba(0,0,0,0.4)",
         transform: dragging ? `translateY(${dragY}px)` : open ? "none" : "translateY(100%)", visibility: open ? "visible" : "hidden",

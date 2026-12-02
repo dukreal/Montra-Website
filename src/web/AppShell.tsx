@@ -290,9 +290,11 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
 
   return (
     <LangContext.Provider value={settings.language}>
-      <div className="montra-shell" lang={settings.language === "filipino" ? "fil" : "en"} style={{ ...themeVars, display: "flex", background: BG, fontFamily: "Inter, sans-serif", overflow: "hidden" }}>
+      {/* --tz = Text Size. Set here so every part of the app can use it: the main area, the sidebar,
+          the tab bar, messages and dialogs (also those rendered into this element from elsewhere). */}
+      <div className="montra-shell" lang={settings.language === "filipino" ? "fil" : "en"} style={{ ...themeVars, "--tz": TEXT_SCALE[settings.textSize], display: "flex", background: BG, fontFamily: "Inter, sans-serif", overflow: "hidden" } as React.CSSProperties}>
         {/* Sidebar */}
-        <nav className="montra-nav" style={{ width: 268, background: SURFACE, borderRight: `1px solid ${BORDER}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        <nav className="montra-nav montra-tz" style={{ width: 268, background: SURFACE, borderRight: `1px solid ${BORDER}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
           {/* Logo */}
           <div style={{ padding: "22px 20px 18px", borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -370,7 +372,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         </nav>
 
         {/* Main */}
-        <main className="montra-main" style={{ flex: 1, overflow: "auto", padding: "44px 56px 56px", position: "relative", zoom: TEXT_SCALE[settings.textSize], "--tz": TEXT_SCALE[settings.textSize] } as React.CSSProperties}>
+        <main className="montra-main montra-tz" style={{ flex: 1, overflow: "auto", padding: "44px 56px 56px", position: "relative" }}>
           {loadingTx ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 16, color: SUB }}>
               <div style={{ width: 36, height: 36, borderRadius: "50%", border: `3px solid ${BORDER}`, borderTopColor: ACCENT, animation: "spin 0.8s linear infinite" }} />
@@ -411,7 +413,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         </main>
 
         {/* Bottom tab bar: shown instead of the sidebar under 860px */}
-        <nav className="montra-tabbar" aria-label={t("mainNavigation")} style={{ background: SURFACE, borderTop: `1px solid ${BORDER}` }}>
+        <nav className="montra-tabbar montra-tz" aria-label={t("mainNavigation")} style={{ background: SURFACE, borderTop: `1px solid ${BORDER}` }}>
           {barTab("home", t("home"), IcoHome)}
           {barTab("search", t("search"), IcoSearch)}
           <button type="button" className="montra-tabbar-add" aria-label={t("addTransactionLabel")} aria-current={tab === "add" ? "page" : undefined}

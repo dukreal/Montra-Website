@@ -146,6 +146,8 @@ export function EditModal({ tx, currency, customDate, photosEnabled, onClose, on
 
             {/* Category */}
             <label style={fieldLabel}>{t("categoryLabel")}</label>
+            {/* The wrapper lets the grid drop to 2 columns when the dialog is narrow (phones, larger Text Size) */}
+            <div className="montra-edit-cats-wrap">
             <div className="montra-edit-cats" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginBottom: 18 }}>
               {cats.map((c) => {
                 const on = parentCat === c.name;
@@ -160,6 +162,7 @@ export function EditModal({ tx, currency, customDate, photosEnabled, onClose, on
                   </button>
                 );
               })}
+            </div>
             </div>
 
             {/* Subcategory */}
