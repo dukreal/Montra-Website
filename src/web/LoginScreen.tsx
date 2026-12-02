@@ -3,13 +3,18 @@ import { supabase } from "@/lib/supabaseClient";
 import logoUrl from "@/assets/images/logo.png";
 import { BG, CARD, BORDER, TEXT, SUB, RED } from "@/web/theme";
 import { IcoArrowLeft } from "@/web/icons";
-import { loadTx } from "@/web/storage";
+import { loadTx, loadSet } from "@/web/storage";
+import { t as translate, txNoun } from "@/web/i18n";
+import type { TKey, TVars } from "@/web/i18n";
 
 /* ─── LoginScreen ────────────────────────────────────────────────────────── */
 export function LoginScreen({ onGuest }: { onGuest: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [savedCount] = useState(() => loadTx().length);
+  /* Login sits outside the app's language provider, so it uses the language saved in this browser (English for new visitors) */
+  const [lang] = useState(() => loadSet().language);
+  const t = (key: TKey, vars?: TVars) => translate(lang, key, vars);
 
   /* Returning with the browser Back button restores this page frozen on "Redirecting…" */
   useEffect(() => {
@@ -29,7 +34,7 @@ export function LoginScreen({ onGuest }: { onGuest: () => void }) {
   };
 
   return (
-    <div style={{
+    <div lang={lang === "filipino" ? "fil" : "en"} style={{
       minHeight: "100vh", background: BG, display: "flex", alignItems: "center",
       justifyContent: "center", fontFamily: "Inter, sans-serif",
     }}>
@@ -40,7 +45,7 @@ export function LoginScreen({ onGuest }: { onGuest: () => void }) {
         <img src={logoUrl} alt="Montra" style={{ display: "block", width: 52, height: 52, objectFit: "contain", margin: "0 auto 16px" }} />
         <h1 style={{ color: TEXT, fontSize: 30, fontWeight: 800, margin: "0 0 6px" }}>Montra Web</h1>
         <p style={{ color: SUB, fontSize: 16, margin: "0 0 36px", lineHeight: 1.5 }}>
-          Sign in with Google to save your transactions to your account and sync them across devices.
+          {t("loginSubtitle")}
         </p>
 
         <button
@@ -62,12 +67,12 @@ export function LoginScreen({ onGuest }: { onGuest: () => void }) {
             <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
           </svg>
-          {loading ? "Redirecting…" : "Continue with Google"}
+          {loading ? t("redirecting") : t("continueGoogle")}
         </button>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 12px" }}>
           <span style={{ flex: 1, height: 1, background: BORDER }} />
-          <span style={{ fontSize: 16, fontWeight: 700, color: SUB }}>or</span>
+          <span style={{ fontSize: 16, fontWeight: 700, color: SUB }}>{t("loginOr")}</span>
           <span style={{ flex: 1, height: 1, background: BORDER }} />
         </div>
 
@@ -80,20 +85,20 @@ export function LoginScreen({ onGuest }: { onGuest: () => void }) {
           onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#444"; }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = BORDER; }}
         >
-          Continue as Guest
+          {t("continueGuest")}
         </button>
 
         {error && <p style={{ color: RED, fontSize: 15, marginTop: 14 }}>{error}</p>}
 
         {savedCount > 0 && (
           <p style={{ color: TEXT, fontSize: 14, margin: "20px 0 0", padding: "10px 12px", borderRadius: 10, lineHeight: 1.5, background: "#FF6B6B14", border: "1px solid #FF6B6B40" }}>
-            This browser has {savedCount} saved transaction{savedCount !== 1 ? "s" : ""}. Signing in replaces them with the transactions from your account, so any guest transactions would be lost.
+            {t("loginGuestWarning", { count: savedCount, tx: txNoun(lang, savedCount) })}
           </p>
         )}
 
         <p style={{ color: SUB, fontSize: 14, marginTop: 24, lineHeight: 1.6 }}>
-          Signed-in data is saved to your Montra account.
-          Guest mode stores data locally in your browser only.
+          {t("loginFootnote1")}
+          {" "}{t("loginFootnote2")}
         </p>
       </div>
 
@@ -101,7 +106,7 @@ export function LoginScreen({ onGuest }: { onGuest: () => void }) {
         position: "fixed", top: 20, left: 24, color: SUB, fontSize: 16,
         textDecoration: "none", display: "flex", alignItems: "center", gap: 6,
       }}>
-        <IcoArrowLeft size={14} color={SUB} /> Back to site
+        <IcoArrowLeft size={14} color={SUB} /> {t("backToSite")}
       </a>
     </div>
   );

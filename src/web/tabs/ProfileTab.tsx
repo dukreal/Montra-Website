@@ -4,6 +4,8 @@ import { fmtAmt } from "@/web/helpers";
 import { profileRow } from "@/web/styles";
 import { GREEN, RED, ACCENT_TEXT, TEXT, CARD, BORDER, aTint, SUB, CARD2, SURFACE, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx, Settings } from "@/web/types";
+import { useT } from "@/web/useT";
+import { APP_VERSION } from "@/web/version";
 import { IcoTrendUp, IcoTrendDown, IcoWallet, IcoChevR, IcoHelp, IcoLogout } from "@/web/icons";
 
 /* ─── ProfileTab ─────────────────────────────────────────────────────────── */
@@ -11,6 +13,7 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
   txs: Tx[]; settings: Settings; onSave: (s: Settings) => void; user: User | null;
   isGuest: boolean; onSignOut: () => void; onOpenSettings: () => void;
 }) {
+  const { t } = useT();
   const cur = settings.currency;
   const { income, spent } = useMemo(() => {
     let income = 0, spent = 0;
@@ -19,19 +22,19 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
   }, [txs]);
   const balance = Math.abs(income - spent);
 
-  const name = isGuest ? "Guest User" : ((user?.user_metadata?.full_name as string) || user?.email || "User");
+  const name = isGuest ? t("guestUser") : ((user?.user_metadata?.full_name as string) || user?.email || t("user"));
   const avatar = user?.user_metadata?.avatar_url as string | undefined;
   const initials = isGuest ? "G" : name.charAt(0).toUpperCase();
 
   const stats = [
-    { label: "Income", value: income, color: GREEN_TEXT, tint: "#2ECC7122", Icon: IcoTrendUp },
-    { label: "Spent", value: spent, color: RED_TEXT, tint: "#FF6B6B22", Icon: IcoTrendDown },
-    { label: "Balance", value: balance, color: ACCENT_TEXT, tint: aTint(15), Icon: IcoWallet },
+    { label: t("income"), value: income, color: GREEN_TEXT, tint: "#2ECC7122", Icon: IcoTrendUp },
+    { label: t("spent"), value: spent, color: RED_TEXT, tint: "#FF6B6B22", Icon: IcoTrendDown },
+    { label: t("balance"), value: balance, color: ACCENT_TEXT, tint: aTint(15), Icon: IcoWallet },
   ];
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
-      <h2 className="montra-profile-title" style={{ color: TEXT, textAlign: "center", margin: "0 0 24px", fontSize: 30, fontWeight: 800 }}>Profile</h2>
+      <h2 className="montra-profile-title" style={{ color: TEXT, textAlign: "center", margin: "0 0 24px", fontSize: 30, fontWeight: 800 }}>{t("profile")}</h2>
 
       {/* Identity card */}
       <div style={{ display: "flex", alignItems: "center", gap: 16, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 20, padding: "18px 20px", marginBottom: 16 }}>
@@ -50,7 +53,7 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
             background: isGuest ? "#FF6B6B12" : "#2ECC7115", color: isGuest ? RED_TEXT : GREEN_TEXT,
           }}>
             <span style={{ width: 5, height: 5, borderRadius: "50%", background: isGuest ? RED : GREEN }} />
-            {isGuest ? "Local only" : "Cloud synced"}
+            {isGuest ? t("localOnly") : t("cloudSynced")}
           </span>
         </div>
       </div>
@@ -72,8 +75,8 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
       <div style={{ background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, marginBottom: 14, overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: `1px solid ${BORDER}` }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Currency</div>
-            <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>Symbol shown next to amounts</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{t("currency")}</div>
+            <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>{t("currencyHint")}</div>
           </div>
           <div style={{ display: "flex", gap: 3, background: CARD2, borderRadius: 9, padding: 3, border: `1px solid ${BORDER}` }}>
             {["₱", "$", "€"].map((c) => {
@@ -103,8 +106,8 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
               <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
             </span>
             <div style={{ flex: 1, textAlign: "left" }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Sign in with Google</div>
-              <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>Syncs with your account. Guest transactions here are not moved.</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{t("signInWithGoogle")}</div>
+              <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>{t("signInHint")}</div>
             </div>
             <IcoChevR size={16} color={SUB} />
           </button>
@@ -114,8 +117,8 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
             <IcoHelp size={17} color="#F5A623" />
           </span>
           <div style={{ flex: 1, textAlign: "left" }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Preferences &amp; Support</div>
-            <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>Theme, language, data &amp; more</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{t("prefsSupport")}</div>
+            <div style={{ fontSize: 15, color: SUB, marginTop: 2 }}>{t("prefsSupportSub")}</div>
           </div>
           <IcoChevR size={16} color={SUB} />
         </button>
@@ -128,10 +131,10 @@ export function ProfileTab({ txs, settings, onSave, user, isGuest, onSignOut, on
         background: "#FF6B6B0d", border: `1px solid ${RED}25`, color: RED_TEXT,
         fontWeight: 700, fontSize: 16, cursor: "pointer",
       }}>
-        <IcoLogout size={17} color={RED_TEXT} /> {isGuest ? "Sign in" : "Sign out"}
+        <IcoLogout size={17} color={RED_TEXT} /> {isGuest ? t("signIn") : t("signOut")}
       </button>
 
-      <div style={{ textAlign: "center", fontSize: 14, color: SUB, marginTop: 20 }}>Montra · v2.2.0</div>
+      <div style={{ textAlign: "center", fontSize: 14, color: SUB, marginTop: 20 }}>{t("appFooter", { v: APP_VERSION })}</div>
     </div>
   );
 }

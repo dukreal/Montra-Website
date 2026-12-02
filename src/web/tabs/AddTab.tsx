@@ -6,9 +6,12 @@ import { fieldLabel, inputStyle, primaryBtn, overlay, modalBox, btnReset, outlin
 import { TEXT, CARD, CARD2, BORDER, RED, GREEN, SUB, ACCENT, ACCENT_TEXT, aTint, ON_ACCENT, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx, TxType } from "@/web/types";
 import { CatIcon, IcoPlus, IcoGrid, IcoChevLeft, IcoChevRight } from "@/web/icons";
+import type { TKey } from "@/web/i18n";
+import { useT } from "@/web/useT";
 
 /* ─── AddTab ─────────────────────────────────────────────────────────────── */
 export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customDate: boolean }) {
+  const { t } = useT();
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
   const [parentCat, setParentCat] = useState("");
@@ -16,7 +19,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISO);
   const [showCal, setShowCal] = useState(false);
-  const [error, setError] = useState("");
+  /* The error is kept as a translation key, so it follows a language change while it is showing */
+  const [error, setError] = useState<TKey | "">("");
 
   const cats = CATS[type];
   const parentObj = cats.find((c) => c.name === parentCat);
@@ -29,9 +33,9 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
   const handleSubmit = () => {
     const n = parseFloat(amount);
-    if (!n || n <= 0) { setError("Enter a valid amount."); return; }
-    if (!parentCat) { setError("Select a category."); return; }
-    if (parentObj && parentObj.subs.length > 0 && !subCat) { setError("Select a subcategory."); return; }
+    if (!n || n <= 0) { setError("errAmount"); return; }
+    if (!parentCat) { setError("errCategory"); return; }
+    if (parentObj && parentObj.subs.length > 0 && !subCat) { setError("errSubcategory"); return; }
     /* With "Custom Date" off in Settings, a new transaction is always dated today */
     const [yyyy, mm, dd] = (customDate ? date : todayISO()).split("-").map(Number);
     const now = new Date();
@@ -49,17 +53,17 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
   return (
     <div className="montra-add" style={{ maxWidth: 600, margin: "0 auto" }}>
-      <h2 className="montra-add-title" style={{ color: TEXT, fontSize: 28, fontWeight: 800, marginBottom: 28, marginTop: 0 }}>Add Transaction</h2>
+      <h2 className="montra-add-title" style={{ color: TEXT, fontSize: 28, fontWeight: 800, marginBottom: 28, marginTop: 0 }}>{t("addTransaction")}</h2>
 
       <div className="montra-amtcard">
       {/* Type toggle */}
       <div className="montra-typebar" style={{ display: "flex", background: CARD, borderRadius: 14, padding: 4, marginBottom: 24, border: `1px solid ${BORDER}` }}>
-        {(["expense", "income"] as TxType[]).map((t) => {
-          const active = type === t;
-          const clr = t === "expense" ? RED : GREEN;
-          const clrText = t === "expense" ? RED_TEXT : GREEN_TEXT;
+        {(["expense", "income"] as TxType[]).map((tt) => {
+          const active = type === tt;
+          const clr = tt === "expense" ? RED : GREEN;
+          const clrText = tt === "expense" ? RED_TEXT : GREEN_TEXT;
           return (
-            <button key={t} onClick={() => { setType(t); setParentCat(""); setSubCat(""); setError(""); }}
+            <button key={tt} onClick={() => { setType(tt); setParentCat(""); setSubCat(""); setError(""); }}
               style={{
                 flex: 1, padding: "11px", borderRadius: 10,
                 background: active ? `${clr}1a` : "transparent",
@@ -69,10 +73,10 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
               }}
             >
-              {t === "expense"
+              {tt === "expense"
                 ? <IoArrowDownCircle size={17} color={active ? RED_TEXT : SUB} />
                 : <IoArrowUpCircle size={17} color={active ? GREEN_TEXT : SUB} />}
-              {t === "expense" ? "Expense" : "Income"}
+              {tt === "expense" ? t("expense") : t("income")}
             </button>
           );
         })}
@@ -80,7 +84,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
       {/* Amount */}
       <div className="montra-amount" style={{ marginBottom: 22 }}>
-        <label style={fieldLabel}>AMOUNT <span style={{ color: RED_TEXT }}>*</span></label>
+        <label style={fieldLabel}>{t("amountLabel")} <span style={{ color: RED_TEXT }}>*</span></label>
         <div style={{ position: "relative" }}>
           <span style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: amount ? (isExp ? RED_TEXT : GREEN_TEXT) : SUB, fontSize: 28, fontWeight: 700, pointerEvents: "none" }}>
             {/* We'll rely on the select for currency - show ₱ as default indicator */}
@@ -89,7 +93,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
           <input
             key={type}
             type="number"
-            placeholder="0.00" aria-label="Amount"
+            placeholder="0.00" aria-label={t("amount")}
             value={amount}
             onChange={(e) => { setAmount(e.target.value); setError(""); }}
             style={{
@@ -107,7 +111,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
       {/* Parent Category */}
       <div className="montra-add-cat" style={{ marginBottom: 20 }}>
-        <label style={fieldLabel}>CATEGORY <span style={{ color: RED_TEXT }}>*</span></label>
+        <label style={fieldLabel}>{t("categoryLabel")} <span style={{ color: RED_TEXT }}>*</span></label>
         <div className="montra-cat-card">
         {/* Phone header: shows the chosen category, like the mobile app */}
         <div className="montra-cat-head">
@@ -115,8 +119,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
             {parentObj ? <CatIcon name={parentObj.icon} color={parentObj.color} size={24} /> : <IcoGrid size={22} color={SUB} />}
           </span>
           <span style={{ minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: parentObj ? TEXT : SUB }}>{parentObj ? parentObj.name : "No category selected"}</span>
-            <span style={{ display: "block", fontSize: 14, color: SUB }}>{subCat || (parentObj ? "Select a subcategory below" : "Please select below")}</span>
+            <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: parentObj ? TEXT : SUB }}>{parentObj ? parentObj.name : t("noCategorySelected")}</span>
+            <span style={{ display: "block", fontSize: 14, color: SUB }}>{subCat || (parentObj ? t("selectSubBelow") : t("pleaseSelectBelow"))}</span>
           </span>
         </div>
         <div className="montra-cats" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
@@ -139,7 +143,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
             </button>
           ))}
           {/* Placeholder for custom categories — see README "Planned features → Custom categories" */}
-          <button type="button" disabled aria-disabled title="Custom categories are coming soon"
+          <button type="button" disabled aria-disabled title={t("customCatsSoon")}
             style={{
               display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
               padding: "12px 6px", borderRadius: 13, background: "transparent",
@@ -148,8 +152,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
           >
             <IcoPlus size={22} color={SUB} />
             <span style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 14, color: SUB, fontWeight: 600, textAlign: "center", lineHeight: 1.3 }}>
-              New category
-              <span style={{ fontSize: 14 }}>Soon</span>
+              {t("newCategory")}
+              <span style={{ fontSize: 14 }}>{t("soon")}</span>
             </span>
           </button>
         </div>
@@ -159,7 +163,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       {/* Sub Category */}
       {parentObj && (
         <div className="montra-add-sub" style={{ marginBottom: 20 }}>
-          <label style={fieldLabel}>SUBCATEGORY <span style={{ color: RED_TEXT }}>*</span></label>
+          <label style={fieldLabel}>{t("subcategoryLabel")} <span style={{ color: RED_TEXT }}>*</span></label>
           <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 8 }}>
             {parentObj.subs.map((sub) => (
               <button key={sub} onClick={() => { setSubCat(sub); setError(""); }}
@@ -173,7 +177,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
               >{sub}</button>
             ))}
             {/* Placeholder for custom subcategories — see README "Planned features → Custom subcategories" */}
-            <button type="button" disabled aria-disabled title="Custom subcategories are coming soon"
+            <button type="button" disabled aria-disabled title={t("customSubsSoon")}
               style={{
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "7px 14px", borderRadius: 100, background: "transparent",
@@ -181,8 +185,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
                 cursor: "not-allowed", opacity: 0.6,
               }}
             >
-              <IcoPlus size={14} /> Add
-              <span style={{ fontSize: 14, fontWeight: 600 }}>Soon</span>
+              <IcoPlus size={14} /> {t("addChip")}
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{t("soon")}</span>
             </button>
           </div>
         </div>
@@ -191,17 +195,17 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       {/* Notes */}
       <div className="montra-add-notes" style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <label style={fieldLabel}>NOTES (optional)</label>
+          <label style={fieldLabel}>{t("notesLabel")}</label>
           <span style={{ fontSize: 14, color: notes.length >= 150 ? RED_TEXT : SUB, fontWeight: 600 }}>{notes.length}/150</span>
         </div>
-        <textarea aria-label="Notes" placeholder="Add a note..." value={notes} maxLength={150} onChange={(e) => setNotes(e.target.value.slice(0, 150))} rows={2}
+        <textarea aria-label={t("notes")} placeholder={t("notePlaceholder")} value={notes} maxLength={150} onChange={(e) => setNotes(e.target.value.slice(0, 150))} rows={2}
           style={{ ...inputStyle, resize: "none" as const, fontFamily: "inherit" }}
         />
       </div>
 
       {/* Date */}
       <div className="montra-add-date" hidden={!customDate} style={{ marginBottom: 28 }}>
-        <label style={fieldLabel}>DATE</label>
+        <label style={fieldLabel}>{t("dateLabel")}</label>
         <button type="button" onClick={() => setShowCal(true)}
           style={{ ...inputStyle, textAlign: "left", cursor: "pointer" }}>
           {(() => { const [yy, mm, dd] = date.split("-").map(Number); return `${MONTHS[mm - 1]} ${dd}, ${yy}`; })()}
@@ -210,10 +214,10 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       </div>
 
       <div className="montra-add-foot">
-        {error && <div style={{ color: RED_TEXT, fontSize: 16, marginBottom: 14 }}>{error}</div>}
+        {error && <div style={{ color: RED_TEXT, fontSize: 16, marginBottom: 14 }}>{t(error)}</div>}
 
         <button onClick={handleSubmit} style={{ ...primaryBtn, width: "100%", fontSize: 16, padding: "16px" }}>
-          Save Transaction
+          {t("saveTransaction")}
         </button>
       </div>
     </div>
@@ -222,6 +226,7 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
 /* ─── DatePickerModal ────────────────────────────────────────────────────── */
 function DatePickerModal({ value, onClose, onSelect }: { value: string; onClose: () => void; onSelect: (iso: string) => void }) {
+  const { t } = useT();
   const [y0, m0, d0] = value.split("-").map(Number);
   const selected = new Date(y0, m0 - 1, d0);
   const [view, setView] = useState({ year: y0, month: m0 - 1 });
@@ -246,9 +251,9 @@ function DatePickerModal({ value, onClose, onSelect }: { value: string; onClose:
     <div style={overlay} onClick={onClose}>
       <div style={{ ...modalBox, width: 460, padding: 32 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-          <button onClick={() => shift(-1)} aria-label="Previous month" style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
+          <button className="montra-tap" onClick={() => shift(-1)} aria-label={t("prevMonth")} style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
           <span style={{ fontWeight: 800, color: TEXT, fontSize: 20 }}>{MONTHS[view.month]} {view.year}</span>
-          <button onClick={() => !atCurrentMonth && shift(1)} aria-label="Next month" disabled={atCurrentMonth} style={{ ...btnReset, padding: 8, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
+          <button className="montra-tap" onClick={() => !atCurrentMonth && shift(1)} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, padding: 8, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
             <IcoChevRight size={22} color={SUB} />
           </button>
         </div>
@@ -277,8 +282,8 @@ function DatePickerModal({ value, onClose, onSelect }: { value: string; onClose:
           })}
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 26 }}>
-          <button onClick={() => pick(todayStart)} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>Today</button>
-          <button onClick={onClose} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>Cancel</button>
+          <button onClick={() => pick(todayStart)} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>{t("today")}</button>
+          <button onClick={onClose} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>{t("cancel")}</button>
         </div>
       </div>
     </div>
