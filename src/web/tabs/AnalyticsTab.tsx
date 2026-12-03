@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { mondayOf, MONTHS, isoWeekNum, fmtShort, fmtDate } from "@/web/dates";
-import { useIsPhone } from "@/web/hooks";
+import { useIsPhone, useToday } from "@/web/hooks";
 import { fmtAmt, getCat } from "@/web/helpers";
 import { btnReset, navBtnStyle } from "@/web/styles";
 import { SUB, BORDER, TEXT, CARD, ACCENT, ACCENT_TEXT, CARD2, aTint, GREEN, RED, ON_ACCENT, ON_RED, RED_TEXT, GREEN_TEXT } from "@/web/theme";
@@ -38,14 +38,16 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
   }
 
   const gap = segments.length > 1 ? 2.2 : 0; // degrees between slices
+  /* Each slice starts where the one before it ended (a plain loop, so nothing is changed after render) */
+  const arcs: (Segment & { start: number; end: number; mid: number; i: number })[] = [];
   let ang = -90;
-  const arcs = segments.map((seg, i) => {
+  for (const [i, seg] of segments.entries()) {
     const sweep = (seg.value / total) * 360;
     const start = ang;
     ang += sweep;
     const g = Math.min(gap, sweep * 0.4) / 2;
-    return { ...seg, start: start + g, end: ang - g, mid: (start + ang) / 2, i };
-  });
+    arcs.push({ ...seg, start: start + g, end: ang - g, mid: (start + ang) / 2, i });
+  }
 
   const toXY = (angle: number, r: number) => ({
     x: cx + r * Math.cos((angle * Math.PI) / 180),
@@ -157,7 +159,7 @@ export function AnalyticsTab({ txs, currency }: { txs: Tx[]; currency: string })
   const { t } = useT();
   const [txType, setTxType] = useState<TxType>("expense");
   const [viewMode, setViewMode] = useState<"week" | "month" | "year">("month");
-  const today = new Date();
+  const today = useToday();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
 const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);

@@ -5,6 +5,7 @@ import { TEXT, SUB, ACCENT, ACCENT_TEXT, aTint, ON_ACCENT } from "@/web/theme";
 import { IcoChevLeft, IcoChevRight } from "@/web/icons";
 import { useT } from "@/web/useT";
 import { useDialog } from "@/web/useDialog";
+import { useToday } from "@/web/hooks";
 
 /* ─── DatePickerModal ────────────────────────────────────────────────────── */
 /* Used by Add and Edit. Render it outside any element with a transform (e.g. .montra-pop),
@@ -17,7 +18,7 @@ export function DatePickerModal({ value, onClose, onSelect }: { value: string; o
   const [y0, m0, d0] = value.split("-").map(Number);
   const selected = new Date(y0, m0 - 1, d0);
   const [view, setView] = useState({ year: y0, month: m0 - 1 });
-  const today = new Date();
+  const today = useToday();
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
   const firstDay = new Date(view.year, view.month, 1).getDay();
@@ -75,4 +76,4 @@ export function DatePickerModal({ value, onClose, onSelect }: { value: string; o
       </div>
     </div>
   );
-}
+}

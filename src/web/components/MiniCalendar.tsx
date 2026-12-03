@@ -3,6 +3,7 @@ import { isRange, MONTHS, sameDay, fmtDateSel } from "@/web/dates";
 import { btnReset } from "@/web/styles";
 import { CARD, BORDER, SUB, aTint, ACCENT, ACCENT_TEXT, TEXT, CARD2, SURFACE, ON_ACCENT } from "@/web/theme";
 import type { Tx, DateSel, DateMode } from "@/web/types";
+import { useToday } from "@/web/hooks";
 import { IcoChevLeft, IcoChevRight } from "@/web/icons";
 import { useT } from "@/web/useT";
 
@@ -31,7 +32,7 @@ export function MiniCalendar({ year, month, transactions, selection, pending = n
   showDots?: boolean;
 }) {
   const { t } = useT();
-  const today = new Date();
+  const today = useToday();
   const [picking, setPicking] = useState(false);
   // Animate the card height when the month needs 5 vs 6 week rows
   const innerRef = useRef<HTMLDivElement>(null);

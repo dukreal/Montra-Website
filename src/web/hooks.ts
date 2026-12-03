@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { isRange, sameDay } from "@/web/dates";
 import type { DateSel, DateMode } from "@/web/types";
 
@@ -42,17 +42,39 @@ export function useIsPhone() {
   return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
 }
 
+/* Today's date (midnight, local time). Read from the clock in one place outside render,
+   and moves on by itself at midnight while the app stays open. */
+const dayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+const subscribeDay = (cb: () => void) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    timer = setTimeout(() => { cb(); arm(); }, next.getTime() - now.getTime() + 50);
+  };
+  arm();
+  return () => clearTimeout(timer);
+};
+const keyToDate = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m, d);
+};
+export function useToday() {
+  const key = useSyncExternalStore(subscribeDay, dayKey, dayKey);
+  return useMemo(() => keyToDate(key), [key]);
+}
+
 /* ─── HomeTab ─────────────────────────────────────────────────────────────── */
 /* Home's calendar state lives in AppShell so the shown month and the picked day/range
    survive switching to other tabs and back. */
 export function useHomeCalendar() {
-  const today = new Date();
+  const today = useToday();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
-  const dates = useDateSelection((() => {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return { start: d, end: d };
-  })());
+  const dates = useDateSelection({ start: today, end: today });
   return { year, setYear, month, setMonth, dates };
 }
 export type HomeCalendar = ReturnType<typeof useHomeCalendar>;

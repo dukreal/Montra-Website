@@ -74,6 +74,8 @@ const FIELD_HINTS: Record<SearchField, TKey[]> = {
   notes: ["hintNote"],
   amount: ["hintAmount"],
 };
+/* Every field a search can look through (the chips with their labels are built inside SearchTab) */
+const CHIP_IDS: SearchField[] = ["sub_category", "notes", "amount"];
 const joinOr = (w: string[], or: string) => (w.length <= 1 ? w.join("") : `${w.slice(0, -1).join(", ")} ${or} ${w[w.length - 1]}`);
 export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; currency: string; onTxClick: (tx: Tx) => void; showDots: boolean }) {
   const { t } = useT();
@@ -126,14 +128,14 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
       if (next.has(f)) next.delete(f);
       else next.add(f);
       /* picking every field collapses back to "All" */
-      if (next.size === SEARCH_CHIPS.length) return new Set<SearchField>();
+      if (next.size === CHIP_IDS.length) return new Set<SearchField>();
       return next;
     });
   };
 
   const results = useMemo(() => {
     const q = query.toLowerCase();
-    const active: SearchField[] = fields.size ? [...fields] : SEARCH_CHIPS.map((c) => c.id);
+    const active: SearchField[] = fields.size ? [...fields] : CHIP_IDS;
     return txs.filter((tx) => {
       if (dateFilter && !inDateSel(tx.created_at, dateFilter)) return false;
       if (!q) return true;

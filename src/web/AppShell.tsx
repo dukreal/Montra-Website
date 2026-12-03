@@ -30,9 +30,68 @@ const PAGE_SIZE = 1000;
 /* Safety stop so a server problem can never make the loader request pages forever */
 const MAX_ROWS = 1_000_000;
 
+/* Loads every transaction of a user from Supabase. Sets no React state, so it can run from an effect;
+   failure is null on success, otherwise the error text ("" = the server gave no detail). */
+async function fetchUserTransactions(userId: string): Promise<{ txs: Tx[]; failure: null } | { txs: null; failure: string }> {
+  let failure: string | null = null;
+  try {
+    /* Supabase returns at most 1,000 rows per request, so load page by page until a page
+       comes back short. The second sort on id keeps rows with the same time in a fixed order,
+       so none is skipped or repeated between pages. A failed page fails the whole load:
+       no half-loaded list that looks complete. */
+    const rows: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+      if (error || !data) {
+        failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
+        break;
+      }
+      rows.push(...data);
+      if (data.length < PAGE_SIZE || from >= MAX_ROWS) break;
+    }
+    if (failure === null) {
+      /* A row added on another device while paging can shift the pages by one: drop repeats */
+      const seen = new Set<string>();
+      const unique: Record<string, unknown>[] = [];
+      for (const r of rows) {
+        if (seen.has(r.id as string)) continue;
+        seen.add(r.id as string);
+        unique.push(r);
+      }
+      const mapped: Tx[] = unique.map((r: Record<string, unknown>) => ({
+        id: r.id as string,
+        amount: r.amount as number,
+        type: r.type as TxType,
+        parent_category: (r.parent_category as string) || "",
+        sub_category: (r.sub_category as string) || "",
+        notes: (r.notes as string) || "",
+        created_at: r.created_at as string,
+        is_edited: Boolean(r.is_edited),
+        last_edited_at: r.last_edited_at as string | null,
+        original_amount: r.original_amount as number | null,
+        original_notes: r.original_notes as string | null,
+        latitude: typeof r.latitude === "number" ? r.latitude : null,
+        longitude: typeof r.longitude === "number" ? r.longitude : null,
+        image_urls: Array.isArray(r.image_urls) ? (r.image_urls as unknown[]).filter((u): u is string => typeof u === "string" && u !== "") : null,
+      }));
+      return { txs: mapped, failure: null };
+    }
+  } catch (e) {
+    failure = e instanceof Error ? e.message : "";
+  }
+  return { txs: null, failure: failure ?? "" };
+}
+
 /* ─── AppShell (authenticated) ───────────────────────────────────────────── */
 export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: () => void }) {
-  const [transactions, setTransactions] = useState<Tx[]>([]);
+  /* Guests start with the list saved on this device; signed-in users load theirs from Supabase below */
+  const [transactions, setTransactions] = useState<Tx[]>(() => (user ? [] : loadTx()));
   const [settings, setSettings] = useState<Settings>(loadSet);
   const [tab, setTab] = useState<Tab>("home");
   /* Where the phone Settings back arrow returns to (the tab Settings was opened from) */
@@ -66,63 +125,15 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   }, []);
 
   /* ── Fetch transactions from Supabase (authenticated users) ── */
-  const fetchFromSupabase = useCallback(async () => {
-    if (!userId) return;
-    setLoadingTx(true);
-    setLoadError(null);
-    setShowLoadError(false);
-    let failure: string | null = null;
-    try {
-      /* Supabase returns at most 1,000 rows per request, so load page by page until a page
-         comes back short. The second sort on id keeps rows with the same time in a fixed order,
-         so none is skipped or repeated between pages. A failed page fails the whole load:
-         no half-loaded list that looks complete. */
-      const rows: Record<string, unknown>[] = [];
-      for (let from = 0; ; from += PAGE_SIZE) {
-        const { data, error } = await supabase
-          .from("transactions")
-          .select("*")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
-        if (error || !data) {
-          failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
-          break;
-        }
-        rows.push(...data);
-        if (data.length < PAGE_SIZE || from >= MAX_ROWS) break;
+  const applyLoad = useCallback((result: Awaited<ReturnType<typeof fetchUserTransactions>>) => {
+    let failure = result.failure;
+    if (result.txs) {
+      setTransactions(result.txs);
+      try {
+        saveTx(result.txs);
+      } catch (e) {
+        failure = e instanceof Error ? e.message : ""; /* e.g. this device's storage is full */
       }
-      if (failure === null) {
-        /* A row added on another device while paging can shift the pages by one: drop repeats */
-        const seen = new Set<string>();
-        const unique: Record<string, unknown>[] = [];
-        for (const r of rows) {
-          if (seen.has(r.id as string)) continue;
-          seen.add(r.id as string);
-          unique.push(r);
-        }
-        const mapped: Tx[] = unique.map((r: Record<string, unknown>) => ({
-          id: r.id as string,
-          amount: r.amount as number,
-          type: r.type as TxType,
-          parent_category: (r.parent_category as string) || "",
-          sub_category: (r.sub_category as string) || "",
-          notes: (r.notes as string) || "",
-          created_at: r.created_at as string,
-          is_edited: Boolean(r.is_edited),
-          last_edited_at: r.last_edited_at as string | null,
-          original_amount: r.original_amount as number | null,
-          original_notes: r.original_notes as string | null,
-          latitude: typeof r.latitude === "number" ? r.latitude : null,
-          longitude: typeof r.longitude === "number" ? r.longitude : null,
-          image_urls: Array.isArray(r.image_urls) ? (r.image_urls as unknown[]).filter((u): u is string => typeof u === "string" && u !== "") : null,
-        }));
-        setTransactions(mapped);
-        saveTx(mapped);
-      }
-    } catch (e) {
-      failure = e instanceof Error ? e.message : "";
     }
     if (failure !== null) {
       /* No silent fallback to old cached data: tell the user and let them retry */
@@ -131,15 +142,32 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
       setShowLoadError(true);
     }
     setLoadingTx(false);
-  }, [userId]);
+  }, []);
+  /* Retry and Refresh: show the loading state again, then load */
+  const fetchFromSupabase = useCallback(async () => {
+    if (!userId) return;
+    setLoadingTx(true);
+    setLoadError(null);
+    setShowLoadError(false);
+    applyLoad(await fetchUserTransactions(userId));
+  }, [userId, applyLoad]);
 
-  useEffect(() => {
+  /* When the account changes (sign in, sign out), reset the list during render instead of in an effect */
+  const [listFor, setListFor] = useState(userId);
+  if (listFor !== userId) {
+    setListFor(userId);
     if (userId) {
-      fetchFromSupabase();
+      setLoadingTx(true);
+      setLoadError(null);
+      setShowLoadError(false);
     } else {
       setTransactions(loadTx());
     }
-  }, [userId, fetchFromSupabase]);
+  }
+
+  useEffect(() => {
+    if (userId) void fetchUserTransactions(userId).then(applyLoad);
+  }, [userId, applyLoad]);
 
   /* ── Add ── */
   const addTx = useCallback(async (tx: Tx, photos: readonly Blob[] = []) => {
