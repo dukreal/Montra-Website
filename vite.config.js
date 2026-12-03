@@ -27,4 +27,4 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     env: { TZ: 'Asia/Manila' },
   },
-})
+})
