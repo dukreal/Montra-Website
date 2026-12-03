@@ -6,6 +6,7 @@ const PRODUCT_LINKS = [
   { label: "How it works", href: "#how" },
   { label: "Benefits", href: "#benefits" },
   { label: "Web Version", href: "#/app" },
+  { label: "Privacy Policy", href: "/privacy.html" },
 ];
 
 export default function Footer() {
