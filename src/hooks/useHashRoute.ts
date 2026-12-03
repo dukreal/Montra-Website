@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react'
 // Reads the current route from the URL hash.
 // "#/app" -> "/app", "#/" or no hash -> "/".
 // Plain "#section" anchors are not routes, so they count as the landing page.
+// A trailing slash is ignored ("#/app/" -> "/app"); anything else unknown is shown as "not found" by App.
 function readRoute() {
   const raw = window.location.hash.replace(/^#/, '')
-  return raw.startsWith('/') ? raw : '/'
+  if (!raw.startsWith('/')) return '/'
+  return raw.length > 1 ? raw.replace(/\/+$/, '') || '/' : raw
 }
 
 export function useHashRoute() {

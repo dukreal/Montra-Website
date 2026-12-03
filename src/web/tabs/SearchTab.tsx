@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useReducedMotion, AnimatePresence, motion } from "motion/react";
 import { IoCash } from "react-icons/io5";
 import { fmtDate, fmtTime, inDateSel, fmtDateSel, isRange } from "@/web/dates";
@@ -13,6 +13,7 @@ import { CatIcon, IcoTag, IcoDoc, IcoCash, IcoSearch, IcoX, IcoFlash, IcoCalenda
 import type { IP } from "@/web/icons";
 import type { TKey } from "@/web/i18n";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* Square card used by the Search grid view */
 function TxCard({ tx, currency, onClick }: { tx: Tx; currency: string; onClick: () => void }) {
@@ -73,6 +74,8 @@ const FIELD_HINTS: Record<SearchField, TKey[]> = {
   notes: ["hintNote"],
   amount: ["hintAmount"],
 };
+/* Every field a search can look through (the chips with their labels are built inside SearchTab) */
+const CHIP_IDS: SearchField[] = ["sub_category", "notes", "amount"];
 const joinOr = (w: string[], or: string) => (w.length <= 1 ? w.join("") : `${w.slice(0, -1).join(", ")} ${or} ${w[w.length - 1]}`);
 export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; currency: string; onTxClick: (tx: Tx) => void; showDots: boolean }) {
   const { t } = useT();
@@ -104,17 +107,20 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
     setCalOpen((o) => !o);
   };
   const closeCal = () => { setCalOpen(false); dates.settle(); };
+  const calRef = useRef<HTMLDivElement>(null);
+  useDialog(calRef, closeCal, calOpen);
   const shiftCal = (n: number) => {
     const d = new Date(calYear, calMonth + n, 1);
     setCalYear(d.getFullYear()); setCalMonth(d.getMonth());
   };
 
+  /* Escape closes the sort menu (the date pop-up uses useDialog) */
   useEffect(() => {
-    if (!sortOpen && !calOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setSortOpen(false); setCalOpen(false); dates.settle(); } };
+    if (!sortOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSortOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sortOpen, calOpen]);
+  }, [sortOpen]);
 
   const toggleField = (f: SearchField) => {
     setFields((prev) => {
@@ -122,14 +128,14 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
       if (next.has(f)) next.delete(f);
       else next.add(f);
       /* picking every field collapses back to "All" */
-      if (next.size === SEARCH_CHIPS.length) return new Set<SearchField>();
+      if (next.size === CHIP_IDS.length) return new Set<SearchField>();
       return next;
     });
   };
 
   const results = useMemo(() => {
     const q = query.toLowerCase();
-    const active: SearchField[] = fields.size ? [...fields] : SEARCH_CHIPS.map((c) => c.id);
+    const active: SearchField[] = fields.size ? [...fields] : CHIP_IDS;
     return txs.filter((tx) => {
       if (dateFilter && !inDateSel(tx.created_at, dateFilter)) return false;
       if (!q) return true;
@@ -243,12 +249,12 @@ export function SearchTab({ txs, currency, onTxClick, showDots }: { txs: Tx[]; c
           {calOpen && <div onClick={closeCal} style={{ position: "fixed", inset: 0, zIndex: 20 }} />}
           <AnimatePresence>
             {calOpen && (
-              <motion.div role="dialog" aria-label={t("filterByDate")}
+              <motion.div ref={calRef} role="dialog" aria-modal="true" aria-label={t("filterByDate")} tabIndex={-1}
                 initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                 transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
                 style={{
                   position: "absolute", left: 0, top: "calc(100% + 8px)", width: 340, maxWidth: "calc(100vw - 32px)",
-                  zIndex: 21, borderRadius: 18, boxShadow: "0 18px 40px rgba(0,0,0,0.35)",
+                  zIndex: 21, borderRadius: 18, boxShadow: "0 18px 40px rgba(0,0,0,0.35)", outline: "none",
                 }}>
                 <MiniCalendar
                   year={calYear} month={calMonth} transactions={txs}

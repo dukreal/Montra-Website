@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { MONTHS, M3, sameDay } from "@/web/dates";
 import { ACCENT, ACCENT_TEXT, BORDER, CARD, ON_ACCENT, SUB, TEXT, aTint } from "@/web/theme";
 import type { Tx } from "@/web/types";
-import { IcoChevLeft, IcoChevRight } from "@/web/icons";
+import { IcoChevLeft, IcoChevRight, IcoX } from "@/web/icons";
 import { useT } from "@/web/useT";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -112,9 +112,9 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
         opacity: open ? 1 - Math.min((dragY ?? 0) / 400, 1) * 0.8 : 0, visibility: open ? "visible" : "hidden",
         transition: dragging ? "none" : open ? "opacity 0.22s ease" : "opacity 0.22s ease, visibility 0s linear 0.22s",
       }} />
-      <div ref={sheetRef} className="montra-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{
+      <div ref={sheetRef} className="montra-sheet montra-tz" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{
         position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 1101, margin: "0 auto", maxWidth: 560, outline: "none",
-        maxHeight: "calc(100dvh - 24px)", overflowY: "auto", overscrollBehavior: "contain",
+        maxHeight: "calc((100dvh - 24px) / var(--tz, 1))", overflowY: "auto", overscrollBehavior: "contain",
         background: CARD, border: `1px solid ${BORDER}`, borderBottom: "none", borderRadius: "24px 24px 0 0",
         padding: "10px 16px calc(8px + env(safe-area-inset-bottom))", boxShadow: "0 -18px 48px rgba(0,0,0,0.4)",
         transform: dragging ? `translateY(${dragY}px)` : open ? "none" : "translateY(100%)", visibility: open ? "visible" : "hidden",
@@ -127,6 +127,11 @@ export function PhoneDateSheet({ open, draft, today, transactions, showDots, onD
           <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, margin: "0 auto 10px", background: "color-mix(in srgb, var(--sub) 55%, transparent)" }} />
           <h2 id={titleId} style={{ margin: "0 0 4px", textAlign: "center", fontSize: 18, fontWeight: 800, color: TEXT }}>{t("selectDate")}</h2>
         </div>
+        {/* Visible close for people who can't drag (or don't know to) */}
+        <button type="button" className="montra-tap" onClick={onCancel} aria-label={t("close")}
+          style={{ position: "absolute", top: 8, right: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 12, background: "transparent", border: "none", cursor: "pointer" }}>
+          <IcoX size={20} color={SUB} />
+        </button>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
           <button className="montra-tap" type="button" aria-label={t("prevYear")} onClick={() => changeYear(-1)} style={{ ...cellBtn, width: 48, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>

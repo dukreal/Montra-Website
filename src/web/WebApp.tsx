@@ -67,7 +67,6 @@ export default function WebApp() {
             box-shadow: 0 8px 24px rgba(0,0,0,0.45);
           }
           .montra-toast { left: 16px !important; right: 16px !important; bottom: calc(100px + env(safe-area-inset-bottom)) !important; max-width: none !important; }
-          .montra-settings { flex-direction: column !important; gap: 20px !important; }
           .montra-home { gap: 16px !important; }
           .montra-home-left { display: none !important; }
           .montra-phone-home { display: block; }
@@ -86,13 +85,15 @@ export default function WebApp() {
           .montra-add-notes { order: 2; }
           .montra-add-cat { order: 3; }
           .montra-add-sub { order: 4; }
+          .montra-add-loc { order: 5; }
+          .montra-add-photos { order: 5; }
           .montra-add-date { order: 5; }
           .montra-add-foot { order: 6; position: sticky; bottom: 0; }
           .montra-cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
           .montra-cat-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
           .montra-cat-card .montra-cats { padding: 12px; }
           .montra-search-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
-          .montra-profile-title, .montra-settings-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
+          .montra-profile-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
           .montra-chips { display: flex; flex: 0 0 100%; order: 1; gap: 8px; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
           .montra-chips::-webkit-scrollbar { display: none; }
           .montra-chips > button { flex: 0 0 auto; min-height: 44px; }
@@ -118,7 +119,6 @@ export default function WebApp() {
           .montra-datewrap button[aria-haspopup="dialog"] { min-height: 44px; margin: -1px 0; }
           .montra-datewrap button.montra-cleardate { position: relative; }
           .montra-datewrap button.montra-cleardate::after { content: ""; position: absolute; inset: -9px; }
-          .montra-settings-nav { width: 100% !important; }
           /* Empty Home: fill only the room left under the header (not the desktop 440px), so the page does not scroll.
              --tz is the Text Size zoom of the page; the viewport height has to be divided by it. */
           .montra-empty { height: max(120px, calc(100dvh / var(--tz, 1) - 490px - env(safe-area-inset-bottom))) !important; }
@@ -129,6 +129,7 @@ export default function WebApp() {
         @media (max-width: 560px) {
           .montra-main { padding: 24px 16px 40px !important; }
           .montra-cats { grid-template-columns: repeat(2, 1fr) !important; }
+          .montra-edit-cats { grid-template-columns: repeat(3, 1fr) !important; }
           .montra-period { font-size: 15px !important; }
           .montra-segname { white-space: normal !important; overflow: visible !important; }
         }
@@ -137,7 +138,37 @@ export default function WebApp() {
         @keyframes donutIn { from { opacity: 0; transform: rotate(-25deg) scale(0.92); } to { opacity: 1; transform: none; } }
         @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
         .montra-opt { background: transparent; } .montra-opt:hover { background: var(--card2); }
+        /* Location switch (Current | Pick on Map): icon above the label when the switch itself is narrow */
+        .montra-loc-segs { container-type: inline-size; }
+        @container (max-width: 340px) {
+          .montra-loc-seg { flex-direction: column !important; gap: 3px !important; font-size: 15px !important; padding: 8px 6px !important; text-align: center; line-height: 1.2; }
+        }
+        /* Full-size photo viewer (PhotoGallery) */
+        .montra-viewer { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,0.92); }
+        /* Map pin (Leaflet marker in LocationMap) */
+        /* "Pick on Map": a large dialog on desktop, full screen on phones */
+        .montra-picker { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); }
+        .montra-picker-panel { width: min(760px, calc(92vw / var(--tz, 1))); height: min(calc(88vh / var(--tz, 1)), 780px); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
+        @media (max-width: 860px) {
+          .montra-picker-panel { width: 100%; height: calc(100dvh / var(--tz, 1)); border-radius: 0; border: none !important; }
+          .montra-picker-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+        }
+        /* The focus ring goes around the whole rounded search field, not just the text input */
+        .montra-picker-search input:focus { outline: none; }
+        .montra-picker-search:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+        /* Big invisible touch area around the draggable pin */
+        .montra-pin-hit { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: grab; }
+        .leaflet-dragging .montra-pin-hit { cursor: grabbing; }
+        .montra-pin { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.45); }
         .montra-pop { animation: popIn 0.22s cubic-bezier(.2,.8,.2,1) both; max-height: 92vh; overflow-y: auto; }
+        /* Text Size (--tz, set on .montra-shell) for every part of the app. Sizes tied to the screen
+           (vh, vw) are divided by it, so a zoomed panel never ends up taller or wider than the screen. */
+        .montra-tz { zoom: var(--tz, 1); }
+        /* Edit dialog: category grid in 2 columns when it is narrow (e.g. 360px phone, or Large text) */
+        .montra-edit-cats-wrap { container-type: inline-size; }
+        @container (max-width: 320px) { .montra-edit-cats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+        .montra-pop { zoom: var(--tz, 1); max-height: calc(92vh / var(--tz, 1)); max-width: calc(90vw / var(--tz, 1)) !important; }
+        .montra-tz-box { max-width: calc(90vw / var(--tz, 1)) !important; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .montra-tab { animation: fadeIn 0.28s ease backwards; }
         button { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease; }
@@ -145,6 +176,11 @@ export default function WebApp() {
         @media (prefers-reduced-motion: reduce) { .montra-tab, .montra-sheet, .montra-scrim, button { animation: none !important; transition: none !important; } }
         * { box-sizing: border-box; }
         .montra-root :focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; }
+        /* Visually hidden but still read by screen readers and reachable with the keyboard */
+        .montra-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        /* Radio cards (Settings): the focus ring goes around the whole card */
+        .montra-choice { position: relative; }
+        .montra-choice:has(input:focus-visible) { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; }
         .montra-main { scrollbar-gutter: stable both-edges; }
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
         input[type=number] { -moz-appearance: textfield; appearance: textfield; }

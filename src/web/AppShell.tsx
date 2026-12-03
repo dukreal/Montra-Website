@@ -7,6 +7,8 @@ import { btnReset, outlineBtn } from "@/web/styles";
 import { PALETTES, BG, SURFACE, BORDER, TEXT, SUB, aTint, ACCENT, ACCENT_TEXT, CARD, TEXT_SCALE, accentTextFor, RED_TEXT, ON_ACCENT } from "@/web/theme";
 import type { Tx, Settings, Tab, TxType } from "@/web/types";
 import { EditModal } from "@/web/components/EditModal";
+import { removePhotos, uploadPhotos } from "@/web/photos";
+import type { PhotoChange } from "@/web/components/EditModal";
 import { LoadErrorModal } from "@/web/components/LoadErrorModal";
 import { Toast } from "@/web/components/Toast";
 import { TxDetailModal } from "@/web/components/TxDetailModal";
@@ -23,9 +25,73 @@ import { ProfileTab } from "@/web/tabs/ProfileTab";
 import { SearchTab } from "@/web/tabs/SearchTab";
 import { SettingsTab } from "@/web/tabs/SettingsTab";
 
+/* Rows per request: Supabase's default "Max rows" (Project Settings → API) */
+const PAGE_SIZE = 1000;
+/* Safety stop so a server problem can never make the loader request pages forever */
+const MAX_ROWS = 1_000_000;
+
+/* Loads every transaction of a user from Supabase. Sets no React state, so it can run from an effect;
+   failure is null on success, otherwise the error text ("" = the server gave no detail). */
+async function fetchUserTransactions(userId: string): Promise<{ txs: Tx[]; failure: null } | { txs: null; failure: string }> {
+  let failure: string | null = null;
+  try {
+    /* Supabase returns at most 1,000 rows per request, so load page by page until a page
+       comes back short. The second sort on id keeps rows with the same time in a fixed order,
+       so none is skipped or repeated between pages. A failed page fails the whole load:
+       no half-loaded list that looks complete. */
+    const rows: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+      if (error || !data) {
+        failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
+        break;
+      }
+      rows.push(...data);
+      if (data.length < PAGE_SIZE || from >= MAX_ROWS) break;
+    }
+    if (failure === null) {
+      /* A row added on another device while paging can shift the pages by one: drop repeats */
+      const seen = new Set<string>();
+      const unique: Record<string, unknown>[] = [];
+      for (const r of rows) {
+        if (seen.has(r.id as string)) continue;
+        seen.add(r.id as string);
+        unique.push(r);
+      }
+      const mapped: Tx[] = unique.map((r: Record<string, unknown>) => ({
+        id: r.id as string,
+        amount: r.amount as number,
+        type: r.type as TxType,
+        parent_category: (r.parent_category as string) || "",
+        sub_category: (r.sub_category as string) || "",
+        notes: (r.notes as string) || "",
+        created_at: r.created_at as string,
+        is_edited: Boolean(r.is_edited),
+        last_edited_at: r.last_edited_at as string | null,
+        original_amount: r.original_amount as number | null,
+        original_notes: r.original_notes as string | null,
+        latitude: typeof r.latitude === "number" ? r.latitude : null,
+        longitude: typeof r.longitude === "number" ? r.longitude : null,
+        image_urls: Array.isArray(r.image_urls) ? (r.image_urls as unknown[]).filter((u): u is string => typeof u === "string" && u !== "") : null,
+      }));
+      return { txs: mapped, failure: null };
+    }
+  } catch (e) {
+    failure = e instanceof Error ? e.message : "";
+  }
+  return { txs: null, failure: failure ?? "" };
+}
+
 /* ─── AppShell (authenticated) ───────────────────────────────────────────── */
 export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: () => void }) {
-  const [transactions, setTransactions] = useState<Tx[]>([]);
+  /* Guests start with the list saved on this device; signed-in users load theirs from Supabase below */
+  const [transactions, setTransactions] = useState<Tx[]>(() => (user ? [] : loadTx()));
   const [settings, setSettings] = useState<Settings>(loadSet);
   const [tab, setTab] = useState<Tab>("home");
   /* Where the phone Settings back arrow returns to (the tab Settings was opened from) */
@@ -34,7 +100,8 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   const homeCal = useHomeCalendar();
   const [detailTx, setDetailTx] = useState<Tx | null>(null);
   const [editTx, setEditTx] = useState<Tx | null>(null);
-  const [toast, setToast] = useState<{ msg: TKey; error: boolean } | null>(null);
+  const [toast, setToast] = useState<{ msg: TKey; error: boolean; id: number } | null>(null);
+  const toastId = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loadingTx, setLoadingTx] = useState(!!user);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,44 +120,20 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   /* Messages are kept as translation keys, so they show in the current language */
   const showToast = useCallback((msg: TKey, error = false) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast({ msg, error });
+    setToast({ msg, error, id: ++toastId.current });
     toastTimer.current = setTimeout(() => setToast(null), error ? 5000 : 2500);
   }, []);
 
   /* ── Fetch transactions from Supabase (authenticated users) ── */
-  const fetchFromSupabase = useCallback(async () => {
-    if (!userId) return;
-    setLoadingTx(true);
-    setLoadError(null);
-    setShowLoadError(false);
-    let failure: string | null = null;
-    try {
-      const { data, error } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-      if (error || !data) {
-        failure = error?.message || ""; /* "" = no detail from the server; the dialog shows "Unknown error" */
-      } else {
-        const mapped: Tx[] = data.map((r: Record<string, unknown>) => ({
-          id: r.id as string,
-          amount: r.amount as number,
-          type: r.type as TxType,
-          parent_category: (r.parent_category as string) || "",
-          sub_category: (r.sub_category as string) || "",
-          notes: (r.notes as string) || "",
-          created_at: r.created_at as string,
-          is_edited: Boolean(r.is_edited),
-          last_edited_at: r.last_edited_at as string | null,
-          original_amount: r.original_amount as number | null,
-          original_notes: r.original_notes as string | null,
-        }));
-        setTransactions(mapped);
-        saveTx(mapped);
+  const applyLoad = useCallback((result: Awaited<ReturnType<typeof fetchUserTransactions>>) => {
+    let failure = result.failure;
+    if (result.txs) {
+      setTransactions(result.txs);
+      try {
+        saveTx(result.txs);
+      } catch (e) {
+        failure = e instanceof Error ? e.message : ""; /* e.g. this device's storage is full */
       }
-    } catch (e) {
-      failure = e instanceof Error ? e.message : "";
     }
     if (failure !== null) {
       /* No silent fallback to old cached data: tell the user and let them retry */
@@ -99,23 +142,42 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
       setShowLoadError(true);
     }
     setLoadingTx(false);
-  }, [userId]);
+  }, []);
+  /* Retry and Refresh: show the loading state again, then load */
+  const fetchFromSupabase = useCallback(async () => {
+    if (!userId) return;
+    setLoadingTx(true);
+    setLoadError(null);
+    setShowLoadError(false);
+    applyLoad(await fetchUserTransactions(userId));
+  }, [userId, applyLoad]);
 
-  useEffect(() => {
+  /* When the account changes (sign in, sign out), reset the list during render instead of in an effect */
+  const [listFor, setListFor] = useState(userId);
+  if (listFor !== userId) {
+    setListFor(userId);
     if (userId) {
-      fetchFromSupabase();
+      setLoadingTx(true);
+      setLoadError(null);
+      setShowLoadError(false);
     } else {
       setTransactions(loadTx());
     }
-  }, [userId, fetchFromSupabase]);
+  }
+
+  useEffect(() => {
+    if (userId) void fetchUserTransactions(userId).then(applyLoad);
+  }, [userId, applyLoad]);
 
   /* ── Add ── */
-  const addTx = useCallback(async (tx: Tx) => {
+  const addTx = useCallback(async (tx: Tx, photos: readonly Blob[] = []) => {
     /* Optimistic */
     setTransactions((p) => [tx, ...p]);
     setTab("home");
 
     if (user) {
+      /* Photos first, so the row is saved with their paths. A failed photo does not stop the save. */
+      const { paths, failed } = photos.length ? await uploadPhotos(user.id, tx.id, photos) : { paths: [] as string[], failed: 0 };
       const { error } = await supabase.from("transactions").insert([{
         id: tx.id,
         user_id: user.id,
@@ -125,15 +187,20 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         sub_category: tx.sub_category || null,
         notes: tx.notes || null,
         created_at: tx.created_at,
+        latitude: tx.latitude ?? null,
+        longitude: tx.longitude ?? null,
+        image_urls: paths.length ? paths : null,
         is_edited: false,
       }]);
       if (error) {
         console.error("[Supabase insert error]", error);
         /* Not saved: take the row back out so the list never shows something that will vanish on reload */
         setTransactions((p) => p.filter((t) => t.id !== tx.id));
+        removePhotos(paths);
         showToast("toastSaveFailed", true);
       } else {
-        showToast("toastSaved");
+        if (paths.length) setTransactions((p) => p.map((t) => (t.id === tx.id ? { ...t, image_urls: paths } : t)));
+        showToast(failed ? "toastPhotosFailed" : "toastSaved", failed > 0);
       }
     } else {
       saveTx([tx, ...loadTx()]);
@@ -155,6 +222,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         if (removed) setTransactions((p) => (p.some((t) => t.id === id) ? p : [...p.slice(0, index), removed, ...p.slice(index)]));
         showToast("toastDeleteFailed", true);
       } else {
+        removePhotos(removed?.image_urls);
         showToast("toastDeleted");
       }
     } else {
@@ -164,12 +232,23 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
   }, [user, showToast, transactions]);
 
   /* ── Update ── */
-  const updateTx = useCallback(async (updated: Tx) => {
+  const updateTx = useCallback(async (updated: Tx, photos: PhotoChange = { add: [], remove: [] }) => {
     const previous = transactions.find((t) => t.id === updated.id);
     setTransactions((p) => p.map((t) => (t.id === updated.id ? updated : t)));
     setEditTx(null);
     if (user) {
+      /* New photos first; saved ones the user removed are deleted only after the save works */
+      const { paths, failed } = photos.add.length ? await uploadPhotos(user.id, updated.id, photos.add) : { paths: [] as string[], failed: 0 };
+      const images = [...(updated.image_urls ?? []), ...paths];
+      const saved: Tx = { ...updated, image_urls: images.length ? images : null };
       const { error } = await supabase.from("transactions").update({
+        image_urls: saved.image_urls,
+        type: updated.type,
+        parent_category: updated.parent_category,
+        sub_category: updated.sub_category,
+        created_at: updated.created_at,
+        latitude: updated.latitude ?? null,
+        longitude: updated.longitude ?? null,
         amount: updated.amount,
         notes: updated.notes,
         is_edited: true,
@@ -181,11 +260,16 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         console.error("[Supabase update error]", error);
         /* Not saved on the server: go back to the previous values */
         if (previous) setTransactions((p) => p.map((t) => (t.id === updated.id ? previous : t)));
+        removePhotos(paths);
         showToast("toastUpdateFailed", true);
       } else {
-        showToast("toastChangesSaved");
+        setTransactions((p) => p.map((t) => (t.id === updated.id ? saved : t)));
+        removePhotos(photos.remove);
+        showToast(failed ? "toastPhotosFailed" : "toastChangesSaved", failed > 0);
       }
     } else {
+      /* Guest: keep the browser copy in step, otherwise the edit is lost on reload */
+      saveTx(loadTx().map((t) => (t.id === updated.id ? updated : t)));
       showToast("toastChangesSaved");
     }
   }, [user, showToast, transactions]);
@@ -199,11 +283,12 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         showToast("toastClearFailed", true);
         return;
       }
+      removePhotos(transactions.flatMap((t) => t.image_urls ?? []));
     }
     setTransactions([]);
     saveTx([]);
     showToast("toastCleared");
-  }, [user, showToast]);
+  }, [user, showToast, transactions]);
 
   const navItems: { id: Tab; label: string; Icon: React.FC<IP> }[] = [
     { id: "home", label: t("home"), Icon: IcoHome },
@@ -233,9 +318,11 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
 
   return (
     <LangContext.Provider value={settings.language}>
-      <div className="montra-shell" lang={settings.language === "filipino" ? "fil" : "en"} style={{ ...themeVars, display: "flex", background: BG, fontFamily: "Inter, sans-serif", overflow: "hidden" }}>
+      {/* --tz = Text Size. Set here so every part of the app can use it: the main area, the sidebar,
+          the tab bar, messages and dialogs (also those rendered into this element from elsewhere). */}
+      <div className="montra-shell" lang={settings.language === "filipino" ? "fil" : "en"} style={{ ...themeVars, "--tz": TEXT_SCALE[settings.textSize], display: "flex", background: BG, fontFamily: "Inter, sans-serif", overflow: "hidden" } as React.CSSProperties}>
         {/* Sidebar */}
-        <nav className="montra-nav" style={{ width: 268, background: SURFACE, borderRight: `1px solid ${BORDER}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        <nav className="montra-nav montra-tz" style={{ width: 268, background: SURFACE, borderRight: `1px solid ${BORDER}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
           {/* Logo */}
           <div style={{ padding: "22px 20px 18px", borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -313,7 +400,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         </nav>
 
         {/* Main */}
-        <main className="montra-main" style={{ flex: 1, overflow: "auto", padding: "44px 56px 56px", position: "relative", zoom: TEXT_SCALE[settings.textSize], "--tz": TEXT_SCALE[settings.textSize] } as React.CSSProperties}>
+        <main className="montra-main montra-tz" style={{ flex: 1, overflow: "auto", padding: "44px 56px 56px", position: "relative" }}>
           {loadingTx ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 16, color: SUB }}>
               <div style={{ width: 36, height: 36, borderRadius: "50%", border: `3px solid ${BORDER}`, borderTopColor: ACCENT, animation: "spin 0.8s linear infinite" }} />
@@ -329,7 +416,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
                 </div>
               )}
               {tab === "home" && <HomeTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} cal={homeCal} onOpenSettings={openSettings} showDots={settings.transactionDots} />}
-              {tab === "add" && <AddTab onAdd={addTx} customDate={settings.customDate} />}
+              {tab === "add" && <AddTab onAdd={addTx} customDate={settings.customDate} photosEnabled={!!user} />}
               {tab === "analytics" && <AnalyticsTab txs={transactions} currency={settings.currency} />}
               {tab === "search" && <SearchTab txs={transactions} currency={settings.currency} onTxClick={setDetailTx} showDots={settings.transactionDots} />}
               {tab === "profile" && (
@@ -354,7 +441,7 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         </main>
 
         {/* Bottom tab bar: shown instead of the sidebar under 860px */}
-        <nav className="montra-tabbar" aria-label={t("mainNavigation")} style={{ background: SURFACE, borderTop: `1px solid ${BORDER}` }}>
+        <nav className="montra-tabbar montra-tz" aria-label={t("mainNavigation")} style={{ background: SURFACE, borderTop: `1px solid ${BORDER}` }}>
           {barTab("home", t("home"), IcoHome)}
           {barTab("search", t("search"), IcoSearch)}
           <button type="button" className="montra-tabbar-add" aria-label={t("addTransactionLabel")} aria-current={tab === "add" ? "page" : undefined}
@@ -378,12 +465,22 @@ export function AppShell({ user, onSignOut }: { user: User | null; onSignOut: ()
         )}
         {editTx && (
           <EditModal
-            tx={editTx} currency={settings.currency}
+            tx={editTx} currency={settings.currency} customDate={settings.customDate} photosEnabled={!!user}
             onClose={() => setEditTx(null)}
             onSave={updateTx}
           />
         )}
         {toast && <Toast message={t(toast.msg)} error={toast.error} />}
+        {/* For screen readers: announcers that are always on the page, so every message is read out
+            (a region created together with its message is often missed). Saves are read politely,
+            errors at once. A new key per message makes the same message twice in a row read twice.
+            The visual toast above is hidden from screen readers so nothing is read twice. */}
+        <div className="montra-sr" role="status" aria-live="polite" aria-atomic="true">
+          {toast && !toast.error && <span key={toast.id}>{t(toast.msg)}</span>}
+        </div>
+        <div className="montra-sr" role="alert" aria-atomic="true">
+          {toast?.error && <span key={toast.id}>{t(toast.msg)}</span>}
+        </div>
       </div>
     </LangContext.Provider>
   );
