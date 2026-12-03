@@ -223,4 +223,4 @@ Rules for the values: no quotes, no trailing `/` on the URL. Restart `npm run de
 
    Check it under Storage: the bucket should not say *Public*.
 
-The Supabase client uses the PKCE flow (`src/lib/supabaseClient.ts`). The sign-in code comes back in the URL query (`?code=…`), so it does not clash with the `#/app` hash router.
+The Supabase client uses the PKCE flow (`src/lib/supabaseClient.ts`). The sign-in code comes back in the URL query (`?code=…`), so it does not clash with the `#/app` hash router.
