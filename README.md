@@ -2,6 +2,8 @@
 
 Website for **Montra**, a personal money tracker. It has a marketing landing page and a web app (sign-in, transactions and analytics). Built with React, TypeScript and Tailwind CSS from Figma Make designs.
 
+Live: **https://montra-sigma.vercel.app** (deployed from `master`, see [Deploying](#deploying)).
+
 ## Tech stack
 
 - React 19
@@ -88,6 +90,7 @@ The site uses a small hash router (`src/hooks/useHashRoute.ts`).
 |---|---|
 | `#/` (default) | Landing page |
 | `#/app` | Web app |
+| `/privacy.html` | Privacy policy (a plain page in `public/`, so Google and other services can read it) |
 
 Plain section links such as `#features` are not routes and show the landing page. The **Web Version** buttons on the landing page link to `#/app`.
 
@@ -123,6 +126,16 @@ Not available yet:
 | `release` | Testing, final adjustments and release preparation |
 
 Never commit directly to `master`.
+
+## Deploying
+
+The site is hosted on **Vercel** (project `montra`, Hobby plan), connected to this GitHub repository.
+
+- **Production** is the `master` branch (Settings → Environments → Production → Branch Tracking). Every merge into `master` (the release PR) deploys to https://montra-sigma.vercel.app. Other branches and PRs get preview links; Google sign-in does not work on those, because Supabase only allows the live address.
+- **Build:** Vite preset, `npm run build`, output `dist`.
+- **Environment variables** (Vercel → Settings → Environment Variables, Production and Preview): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the same publishable values as your `.env`.
+- **Supabase:** Authentication → URL Configuration → Redirect URLs includes `https://montra-sigma.vercel.app/**`.
+- **Google sign-in:** Google Auth Platform → Branding uses the home page `https://montra-sigma.vercel.app` and the privacy policy `https://montra-sigma.vercel.app/privacy.html`, with `montra-sigma.vercel.app` and the Supabase project domain as authorised domains.
 
 ## Commit messages
 
