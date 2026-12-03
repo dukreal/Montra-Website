@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IoArrowDownCircle, IoArrowUpCircle } from "react-icons/io5";
 import { CATS } from "@/web/categories";
-import { MONTHS, sameDay, todayISO } from "@/web/dates";
-import { fieldLabel, inputStyle, primaryBtn, overlay, modalBox, btnReset, outlineBtn } from "@/web/styles";
-import { TEXT, CARD, CARD2, BORDER, RED, GREEN, SUB, ACCENT, ACCENT_TEXT, aTint, ON_ACCENT, RED_TEXT, GREEN_TEXT } from "@/web/theme";
+import { MONTHS, todayISO } from "@/web/dates";
+import { fieldLabel, inputStyle, primaryBtn } from "@/web/styles";
+import { TEXT, CARD, CARD2, BORDER, RED, GREEN, SUB, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx, TxType } from "@/web/types";
-import { CatIcon, IcoPlus, IcoGrid, IcoChevLeft, IcoChevRight } from "@/web/icons";
+import { CatIcon, IcoPlus, IcoGrid } from "@/web/icons";
+import { DatePickerModal } from "@/web/components/DatePickerModal";
+import { LocationField } from "@/web/components/LocationField";
+import type { GeoPoint } from "@/web/location";
+import { PhotoField } from "@/web/components/PhotoField";
+import { discardPending, type PendingPhoto } from "@/web/photos";
 import type { TKey } from "@/web/i18n";
 import { useT } from "@/web/useT";
 
 /* ─── AddTab ─────────────────────────────────────────────────────────────── */
-export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customDate: boolean }) {
+/* photosEnabled: photos need an account, so guests see the slots disabled */
+export function AddTab({ onAdd, customDate, photosEnabled }: { onAdd: (tx: Tx, photos: Blob[]) => void; customDate: boolean; photosEnabled: boolean }) {
   const { t } = useT();
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -19,6 +25,12 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISO);
   const [showCal, setShowCal] = useState(false);
+  const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  /* Free the photo previews if the user leaves Add without saving */
+  const photosRef = useRef(photos);
+  useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => discardPending(photosRef.current), []);
   /* The error is kept as a translation key, so it follows a language change while it is showing */
   const [error, setError] = useState<TKey | "">("");
 
@@ -28,7 +40,8 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
 
   const reset = () => {
     setAmount(""); setParentCat(""); setSubCat(""); setNotes("");
-    setDate(todayISO()); setError("");
+    setDate(todayISO()); setError(""); setLocation(null);
+    discardPending(photos); setPhotos([]);
   };
 
   const handleSubmit = () => {
@@ -47,7 +60,9 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
       sub_category: subCat,
       notes,
       created_at: created.toISOString(),
-    });
+      latitude: location?.lat ?? null,
+      longitude: location?.lng ?? null,
+    }, photos.map((p) => p.blob));
     reset();
   };
 
@@ -203,6 +218,19 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
         />
       </div>
 
+      {/* Location (optional) */}
+      <div className="montra-add-loc" style={{ marginBottom: 22 }}>
+        <LocationField value={location} onChange={setLocation} label="locationLabel" />
+      </div>
+
+      {/* Photos (signed in only) */}
+      <div className="montra-add-photos" style={{ marginBottom: 22 }}>
+        <PhotoField saved={[]} pending={photos} enabled={photosEnabled}
+          onPick={(ready) => setPhotos((p) => [...p, ...ready])}
+          onRemoveSaved={() => {}}
+          onRemovePending={(id) => setPhotos((p) => { discardPending(p.filter((x) => x.id === id)); return p.filter((x) => x.id !== id); })} />
+      </div>
+
       {/* Date */}
       <div className="montra-add-date" hidden={!customDate} style={{ marginBottom: 28 }}>
         <label style={fieldLabel}>{t("dateLabel")}</label>
@@ -219,72 +247,6 @@ export function AddTab({ onAdd, customDate }: { onAdd: (tx: Tx) => void; customD
         <button onClick={handleSubmit} style={{ ...primaryBtn, width: "100%", fontSize: 16, padding: "16px" }}>
           {t("saveTransaction")}
         </button>
-      </div>
-    </div>
-  );
-}
-
-/* ─── DatePickerModal ────────────────────────────────────────────────────── */
-function DatePickerModal({ value, onClose, onSelect }: { value: string; onClose: () => void; onSelect: (iso: string) => void }) {
-  const { t } = useT();
-  const [y0, m0, d0] = value.split("-").map(Number);
-  const selected = new Date(y0, m0 - 1, d0);
-  const [view, setView] = useState({ year: y0, month: m0 - 1 });
-  const today = new Date();
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
-  const firstDay = new Date(view.year, view.month, 1).getDay();
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  const atCurrentMonth = view.year === today.getFullYear() && view.month === today.getMonth();
-  const shift = (n: number) => setView((v) => {
-    const d = new Date(v.year, v.month + n, 1);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
-  const pick = (d: Date) => {
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    onSelect(iso);
-    onClose();
-  };
-  return (
-    <div style={overlay} onClick={onClose}>
-      <div style={{ ...modalBox, width: 460, padding: 32 }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-          <button className="montra-tap" onClick={() => shift(-1)} aria-label={t("prevMonth")} style={{ ...btnReset, padding: 8 }}><IcoChevLeft size={22} color={SUB} /></button>
-          <span style={{ fontWeight: 800, color: TEXT, fontSize: 20 }}>{MONTHS[view.month]} {view.year}</span>
-          <button className="montra-tap" onClick={() => !atCurrentMonth && shift(1)} aria-label={t("nextMonth")} disabled={atCurrentMonth} style={{ ...btnReset, padding: 8, opacity: atCurrentMonth ? 0.25 : 1, cursor: atCurrentMonth ? "not-allowed" : "pointer" }}>
-            <IcoChevRight size={22} color={SUB} />
-          </button>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", marginBottom: 10 }}>
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-            <div key={d} style={{ textAlign: "center", fontSize: 14, color: SUB, fontWeight: 700, paddingBottom: 4, letterSpacing: "0.04em" }}>{d}</div>
-          ))}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
-          {cells.map((day, i) => {
-            if (!day) return <div key={i} />;
-            const date = new Date(view.year, view.month, day);
-            const future = date > todayStart;
-            const isSel = sameDay(date, selected);
-            const isToday = sameDay(date, today);
-            return (
-              <button key={i} disabled={future} onClick={() => pick(date)} style={{
-                aspectRatio: "1", borderRadius: 12, padding: 0, fontSize: 16,
-                fontWeight: isSel || isToday ? 700 : 500,
-                background: isSel ? ACCENT : isToday ? aTint(9) : "transparent",
-                border: isToday && !isSel ? `1px solid ${aTint(33)}` : "none",
-                color: isSel ? ON_ACCENT : isToday ? ACCENT_TEXT : TEXT,
-                opacity: future ? 0.25 : 1, cursor: future ? "not-allowed" : "pointer",
-              }}>{day}</button>
-            );
-          })}
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 26 }}>
-          <button onClick={() => pick(todayStart)} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>{t("today")}</button>
-          <button onClick={onClose} style={{ ...outlineBtn, padding: 14, fontSize: 15 }}>{t("cancel")}</button>
-        </div>
       </div>
     </div>
   );

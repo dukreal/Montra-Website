@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { mondayOf, MONTHS, isoWeekNum, fmtShort, fmtDate } from "@/web/dates";
-import { useIsPhone } from "@/web/hooks";
+import { useIsPhone, useToday } from "@/web/hooks";
 import { fmtAmt, getCat } from "@/web/helpers";
 import { btnReset, navBtnStyle } from "@/web/styles";
 import { SUB, BORDER, TEXT, CARD, ACCENT, ACCENT_TEXT, CARD2, aTint, GREEN, RED, ON_ACCENT, ON_RED, RED_TEXT, GREEN_TEXT } from "@/web/theme";
 import type { Tx, TxType } from "@/web/types";
 import { IcoChevLeft, IcoChevRight, CatIcon } from "@/web/icons";
 import { useT } from "@/web/useT";
+import { useDialog } from "@/web/useDialog";
 
 /* ─── DonutChart ─────────────────────────────────────────────────────────── */
 interface Segment { value: number; color: string; name: string; icon: string }
@@ -37,14 +38,16 @@ function DonutChart({ segments, size = 220, hole = 110, currency, activeName, on
   }
 
   const gap = segments.length > 1 ? 2.2 : 0; // degrees between slices
+  /* Each slice starts where the one before it ended (a plain loop, so nothing is changed after render) */
+  const arcs: (Segment & { start: number; end: number; mid: number; i: number })[] = [];
   let ang = -90;
-  const arcs = segments.map((seg, i) => {
+  for (const [i, seg] of segments.entries()) {
     const sweep = (seg.value / total) * 360;
     const start = ang;
     ang += sweep;
     const g = Math.min(gap, sweep * 0.4) / 2;
-    return { ...seg, start: start + g, end: ang - g, mid: (start + ang) / 2, i };
-  });
+    arcs.push({ ...seg, start: start + g, end: ang - g, mid: (start + ang) / 2, i });
+  }
 
   const toXY = (angle: number, r: number) => ({
     x: cx + r * Math.cos((angle * Math.PI) / 180),
@@ -156,7 +159,7 @@ export function AnalyticsTab({ txs, currency }: { txs: Tx[]; currency: string })
   const { t } = useT();
   const [txType, setTxType] = useState<TxType>("expense");
   const [viewMode, setViewMode] = useState<"week" | "month" | "year">("month");
-  const today = new Date();
+  const today = useToday();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
 const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
@@ -194,6 +197,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
 
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useDialog(pickerRef, () => setPickerOpen(false), pickerOpen);
   const [pickYear, setPickYear] = useState(today.getFullYear());
   const [pickMonth, setPickMonth] = useState(today.getMonth());
   const isCurrentYear = (y: number) => y >= today.getFullYear();
@@ -291,7 +296,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         <button onClick={prevPeriod} aria-label={t("prevPeriod")} className="montra-navbtn" style={{ ...btnReset, ...navBtnStyle }}>
           <IcoChevLeft size={15} color={TEXT} />
         </button>
-        <button className="montra-period" onClick={togglePicker} aria-expanded={pickerOpen} style={{
+        <button className="montra-period" onClick={togglePicker} aria-haspopup="dialog" aria-expanded={pickerOpen} style={{
           background: aTint(12), border: `1px solid ${aTint(35)}`,
           borderRadius: 100, padding: "8px 0", width: 320, minWidth: 0, textAlign: "center",
           whiteSpace: "nowrap", color: ACCENT_TEXT, fontWeight: 700, fontSize: 17, letterSpacing: 0.2, cursor: "pointer",
@@ -305,7 +310,8 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
         </button>
 
         {pickerOpen && <div onClick={() => setPickerOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 20 }} />}
-        <div className="montra-tab" style={{
+        <div ref={pickerRef} className="montra-tab" role="dialog" aria-modal="true" aria-label={t("choosePeriod")} tabIndex={-1} aria-hidden={!pickerOpen} style={{
+          outline: "none",
           position: "absolute", top: "calc(100% + 10px)", left: 0, right: 0, marginLeft: "auto", marginRight: "auto", width: "min(340px, 100%)", zIndex: 21,
           background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16,
           boxShadow: "0 18px 40px rgba(0,0,0,0.35)",
@@ -446,8 +452,10 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
                 const pct = total > 0 ? (seg.value / total) * 100 : 0;
                 const isActive = selectedSeg?.name === seg.name;
                 return (
-                  <div key={i} onClick={() => setSelectedSeg(isActive ? null : seg)} style={{
-                    display: "flex", alignItems: "center", gap: 12, cursor: "pointer",
+                  /* A real toggle button: Tab reaches it, Enter/Space selects the category */
+                  <button key={i} type="button" aria-pressed={isActive} onClick={() => setSelectedSeg(isActive ? null : seg)} style={{
+                    display: "flex", alignItems: "center", gap: 12, cursor: "pointer", width: "100%", padding: 0, margin: 0,
+                    background: "none", border: "none", textAlign: "left", font: "inherit", color: "inherit", borderRadius: 10,
                     opacity: selectedSeg && !isActive ? 0.45 : 1, transition: "opacity 0.2s",
                   }}>
                     <div style={{ width: 38, height: 38, borderRadius: 10, background: `${seg.color}20`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -463,7 +471,7 @@ const [selectedSeg, setSelectedSeg] = useState<Segment | null>(null);
                       </div>
                     </div>
                     <span style={{ fontSize: 15, color: SUB, flexShrink: 0, width: 40, textAlign: "right" }}>{pct.toFixed(1)}%</span>
-                  </div>
+                  </button>
                 );
               })}
             </div>

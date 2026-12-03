@@ -10,6 +10,7 @@ Website for **Montra**, a personal money tracker. It has a marketing landing pag
 - Tailwind CSS 4
 - Inter font, self-hosted via `@fontsource/inter`
 - Oxlint
+- Vitest (unit tests)
 - Supabase (Google sign-in and the `transactions` table) for the web app
 - `motion` (list animations) and `react-icons` (category icons) for the web app
 
@@ -29,6 +30,9 @@ npm run dev
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run the linter |
 | `npm run typecheck` | Check the TypeScript types |
+| `npm test` | Run the unit tests (`src/**/*.test.ts`) |
+
+Every pull request and push to `develop`, `release` and `master` runs typecheck, lint (warnings fail it), tests and build on GitHub Actions (`.github/workflows/ci.yml`). It needs no secrets.
 
 ## Project structure
 
@@ -94,6 +98,10 @@ Plain section links such as `#features` are not routes and show the landing page
 - **Guest:** transactions and settings stay in this browser (`localStorage` keys `montra-transactions` and `montra-settings`). Signing out clears the cached transactions of the account that was signed in.
 - **Tabs:** Home (monthly summary and calendar), Add, Analytics (week, month and year), Search, Profile and Settings (theme, accent colour, text size, language and Advanced options).
 - **Languages:** English and Filipino (Settings → Language). Category names, month names and dates stay in English.
+- **Location (optional):** Add and Edit have *Current* (the browser asks for permission first; only on `https://` or `localhost`) and *Pick on Map* (search a place, tap the map or drag the pin, then *Confirm Location*). Search results appear as you type (3+ characters), nearest first, with their distance from you (your current location when the browser allows it, otherwise the map centre). The transaction's detail shows a small map, the place name and an *Open in Maps* link. Map tiles and place names come from OpenStreetMap (tiles and the Nominatim service, both meant for light use); the place name is looked up when shown and not stored. Place search uses komoot's public Photon server (OpenStreetMap data, made for search-as-you-type, which Nominatim forbids); it is free for reasonable use, so the app waits for a pause in typing, cancels older requests and caches results. Leaflet draws the map and is downloaded only when a map is shown.
+- **Photos (signed in):** up to 3 per transaction in Add and Edit, shrunk in the browser to at most 1,600px (JPEG) before upload. Stored in the private Supabase Storage bucket `transaction-photos` (see Supabase setup, step 6) and shown through links that expire after an hour. Deleting a transaction, or Clear All Data, also deletes its photos. Guests cannot add photos (a browser's local storage is too small).
+- **Error screen:** if the web app crashes, its code file cannot be downloaded (bad connection, or a new deploy replaced it), or the Supabase settings are missing, `#/app` shows a message with *Reload* and *Back to site* instead of a blank page (`src/web/ErrorScreen.tsx`).
+- **Addresses:** `#/` is the landing page (section links like `#features` too) and `#/app` the web app (a trailing slash is ignored). Any other `#/…` address shows a "Page not found" page with links to both (`src/pages/NotFoundPage.tsx`).
 
 ## Status
 
@@ -178,7 +186,7 @@ Rules for the values: no quotes, no trailing `/` on the URL. Restart `npm run de
    grant select, insert, update, delete on public.transactions to authenticated;
    ```
 
-   The web app writes `id`, `user_id`, `amount`, `type`, `parent_category`, `sub_category`, `notes`, `created_at`, `is_edited`, `last_edited_at`, `original_amount` and `original_notes`. The photo and location columns are optional and are not used by the web app.
+   The web app writes `id`, `user_id`, `amount`, `type`, `parent_category`, `sub_category`, `notes`, `created_at`, `is_edited`, `last_edited_at`, `original_amount`, `original_notes`, `latitude`, `longitude` and `image_urls` (photo paths, see step 6).
 3. **Check Row Level Security.** These two queries should show `true` and one policy that uses `auth.uid() = user_id`:
 
    ```sql
@@ -192,5 +200,27 @@ Rules for the values: no quotes, no trailing `/` on the URL. Restart `npm run de
    - your deployed site URL, once you have one
 
    The Site URL is not used by the web app. Leave it unchanged if another app depends on it.
+
+6. **Create the photo bucket** (for Photos). Run this in the SQL editor. It creates a private bucket where each signed-in user can only read, add and delete files in their own folder (`<user id>/…`):
+
+   ```sql
+   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+   values ('transaction-photos', 'transaction-photos', false, 5242880, array['image/jpeg'])
+   on conflict (id) do nothing;
+
+   create policy "Users read own transaction photos"
+     on storage.objects for select to authenticated
+     using (bucket_id = 'transaction-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+   create policy "Users upload own transaction photos"
+     on storage.objects for insert to authenticated
+     with check (bucket_id = 'transaction-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+   create policy "Users delete own transaction photos"
+     on storage.objects for delete to authenticated
+     using (bucket_id = 'transaction-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+   ```
+
+   Check it under Storage: the bucket should not say *Public*.
 
 The Supabase client uses the PKCE flow (`src/lib/supabaseClient.ts`). The sign-in code comes back in the URL query (`?code=…`), so it does not clash with the `#/app` hash router.
