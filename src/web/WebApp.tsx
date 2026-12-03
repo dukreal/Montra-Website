@@ -67,7 +67,6 @@ export default function WebApp() {
             box-shadow: 0 8px 24px rgba(0,0,0,0.45);
           }
           .montra-toast { left: 16px !important; right: 16px !important; bottom: calc(100px + env(safe-area-inset-bottom)) !important; max-width: none !important; }
-          .montra-settings { flex-direction: column !important; gap: 20px !important; }
           .montra-home { gap: 16px !important; }
           .montra-home-left { display: none !important; }
           .montra-phone-home { display: block; }
@@ -94,7 +93,7 @@ export default function WebApp() {
           .montra-cat-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
           .montra-cat-card .montra-cats { padding: 12px; }
           .montra-search-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
-          .montra-profile-title, .montra-settings-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
+          .montra-profile-title { text-align: center; font-size: 24px !important; line-height: 44px !important; margin: 0 0 12px !important; }
           .montra-chips { display: flex; flex: 0 0 100%; order: 1; gap: 8px; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
           .montra-chips::-webkit-scrollbar { display: none; }
           .montra-chips > button { flex: 0 0 auto; min-height: 44px; }
@@ -120,7 +119,6 @@ export default function WebApp() {
           .montra-datewrap button[aria-haspopup="dialog"] { min-height: 44px; margin: -1px 0; }
           .montra-datewrap button.montra-cleardate { position: relative; }
           .montra-datewrap button.montra-cleardate::after { content: ""; position: absolute; inset: -9px; }
-          .montra-settings-nav { width: 100% !important; }
           /* Empty Home: fill only the room left under the header (not the desktop 440px), so the page does not scroll.
              --tz is the Text Size zoom of the page; the viewport height has to be divided by it. */
           .montra-empty { height: max(120px, calc(100dvh / var(--tz, 1) - 490px - env(safe-area-inset-bottom))) !important; }

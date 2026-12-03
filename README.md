@@ -10,6 +10,7 @@ Website for **Montra**, a personal money tracker. It has a marketing landing pag
 - Tailwind CSS 4
 - Inter font, self-hosted via `@fontsource/inter`
 - Oxlint
+- Vitest (unit tests)
 - Supabase (Google sign-in and the `transactions` table) for the web app
 - `motion` (list animations) and `react-icons` (category icons) for the web app
 
@@ -29,6 +30,9 @@ npm run dev
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run the linter |
 | `npm run typecheck` | Check the TypeScript types |
+| `npm test` | Run the unit tests (`src/**/*.test.ts`) |
+
+Every pull request and push to `develop`, `release` and `master` runs typecheck, lint (warnings fail it), tests and build on GitHub Actions (`.github/workflows/ci.yml`). It needs no secrets.
 
 ## Project structure
 
@@ -219,4 +223,4 @@ Rules for the values: no quotes, no trailing `/` on the URL. Restart `npm run de
 
    Check it under Storage: the bucket should not say *Public*.
 
-The Supabase client uses the PKCE flow (`src/lib/supabaseClient.ts`). The sign-in code comes back in the URL query (`?code=…`), so it does not clash with the `#/app` hash router.
+The Supabase client uses the PKCE flow (`src/lib/supabaseClient.ts`). The sign-in code comes back in the URL query (`?code=…`), so it does not clash with the `#/app` hash router.
